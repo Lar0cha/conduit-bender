@@ -316,7 +316,7 @@
         const k = Math.min(r * Math.tan(scrTurn / 2), la / 2, lb / 2);
         const A = [v[0] + ua[0] / la * k, v[1] + ua[1] / la * k], C = [v[0] + ub[0] / lb * k, v[1] + ub[1] / lb * k];
         d += ` L${A} Q${v} ${C}`; arcs.push(`M${A} Q${v} ${C}`);
-        if (labels) apex.push([v[1], (A[0] + 2 * v[0] + C[0]) / 4]);
+        if (labels) apex.push([v[1], (A[0] + 2 * v[0] + C[0]) / 4, k]);
         // Angle label on the outside of the bend.
         const ox = -(ua[0] / la + ub[0] / lb), oy = -(ua[1] / la + ub[1] / lb), on = Math.hypot(ox, oy) || 1;
         let lx = v[0] + ox / on * 20, lyy = v[1] + oy / on * 20 + 5;
@@ -345,7 +345,10 @@
        ${!box ? "" : box[4] === "round"
          ? (() => { const cy = Y((box[0] + box[1]) / 2), top = apex.reduce((b, a) => Math.abs(a[0] - cy) < Math.abs(b[0] - cy) ? a : b, [cy, X(box[2])])[1] - 14 /* half the tube + clearance */, rx = box[2] * sh / 2;
              return `<ellipse data-dragx="${box[3]}" cx="${top - rx}" cy="${cy}" rx="${rx}" ry="${(box[1] - box[0]) * s / 2}" class="obs"/>`; })()
-         : `<rect data-dragx="${box[3] || ""}" x="${B - 8}" y="${Y(box[0])}" width="${box[2] * sh}" height="${(box[1] - box[0]) * s}" class="obs"/>`}
+         : (() => { // stop the box where each bend starts (+ clearance) so the conduit never touches it
+             const cut = y => (apex.reduce((b, a) => Math.abs(a[0] - y) < Math.abs(b[0] - y) ? a : b, [y, 0, 0])[2] || 0) + 7;
+             const y0 = Y(box[0]) + cut(Y(box[0])), y1 = Y(box[1]) - cut(Y(box[1]));
+             return `<rect data-dragx="${box[3] || ""}" x="${B - 8}" y="${y0}" width="${Math.max(box[2] * sh - 6, 4)}" height="${Math.max(y1 - y0, 4)}" class="obs"/>`; })()}
        <path d="${straight}" class="tube-o" clip-path="url(#cut)"/><path d="${straight}" class="tube-i" clip-path="url(#cut)"/>
        ${more.map(pp => bent(pp, false)).join("")}${mainTube}
        ${marks.map(([m, t, st, kind], i) => { const y = Y(m), v = lead(y); return `<g ${st == null ? "" : `data-s="${st}"`}>
