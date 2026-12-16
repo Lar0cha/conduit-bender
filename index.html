@@ -365,6 +365,20 @@
          <text x="292" y="${c.y + 9}" font-size="12" fill="#555">${c.l}</text><text x="292" y="${c.y + 31}" font-size="20" font-weight="bold">${c.v}</text>`).join("")}
        ${rolls.map(([, , st]) => `<g data-s="${st}"><g class="rollb"><rect x="140" y="${H - 30}" width="120" height="24" rx="12"/>
          <text x="200" y="${H - 13}" font-size="14" font-weight="bold" text-anchor="middle">↻ Roll 180°</text></g></g>`).join("")}`;
+    // Round obstacle: shrink it (right edge stays under the hump) until the conduit clears it everywhere.
+    const ob = $("pic").querySelector("ellipse.obs"), tube = [...$("pic").querySelectorAll(".tube-o")].pop();
+    if (ob && tube) {
+      const right = +ob.getAttribute("cx") + +ob.getAttribute("rx"), cy = +ob.getAttribute("cy"), rx0 = +ob.getAttribute("rx"), ry0 = +ob.getAttribute("ry");
+      const L = tube.getTotalLength(), pts = [...Array(201)].map((_, i) => tube.getPointAtLength(L * i / 200));
+      const clear = (f, cx) => pts.every(q => ((q.x - cx) / (rx0 * f + 10)) ** 2 + ((q.y - cy) / (ry0 * f + 10)) ** 2 >= 1);
+      // Biggest size that fits; it may slide down toward the floor (dashed line) to find room.
+      let best = [0.15, right - rx0 * 0.15];
+      for (let f = 1; f > 0.15; f -= 0.05) {
+        let cx = right - rx0 * f; while (cx - rx0 * f >= B - 8 && !clear(f, cx)) cx -= 2;
+        if (cx - rx0 * f >= B - 8) { best = [f, cx]; break; }
+      }
+      ob.setAttribute("rx", rx0 * best[0]); ob.setAttribute("ry", ry0 * best[0]); ob.setAttribute("cx", best[1]);
+    }
     const k = $("pic").getBoundingClientRect().width / 400;
     view = { run: s * k, h: sh * k }; // screen px per inch (or mm), for dragging
     $("dragHint").hidden = !(dim && dim[3]) && !(box && box[3]);
