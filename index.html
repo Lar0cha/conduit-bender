@@ -13,11 +13,11 @@
 <style>
   :root { --bg: #f2f4f7; --card: #fff; --text: #1f2933; --muted: #616e7c; --line: #d9dee5;
           --accent: #e67814; --accent-text: #b35c0a; --link: #1a5fb4; --bar: #1f2933;
-          --obs: #f2b8a2; --obs-line: #b5532c; --floor: #9aa5b1; color-scheme: light dark; }
+          --obs: #f2b8a2; --obs-line: #b5532c; --floor: #9aa5b1; --tube: #dde2e8; --tube-edge: #8d98a5; color-scheme: light dark; }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #111418; --card: #1c2128; --text: #e6e9ed; --muted: #9aa5b1; --line: #323a44;
             --accent: #f08a2c; --accent-text: #f5a35a; --link: #79a8ff; --bar: #0b0d10;
-            --obs: #5a3328; --obs-line: #e08a6a; --floor: #5b6672; }
+            --obs: #5a3328; --obs-line: #e08a6a; --floor: #5b6672; --tube: #5d6874; --tube-edge: #2b333c; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.45 -apple-system, system-ui, "Segoe UI", sans-serif; }
@@ -45,6 +45,10 @@
   #pic text { fill: var(--text); } #pic text[fill="#555"] { fill: var(--muted); } #pic text[fill="#1a5fb4"] { fill: var(--link); }
   #pic .mk { stroke: var(--accent); } #pic .dim { stroke: var(--link); } #pic .floor { stroke: var(--floor); }
   #pic .obs { fill: var(--obs); stroke: var(--obs-line); }
+  #pic .tube-o, #pic .tube-i, #pic .bend { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  #pic .tube-o { stroke: var(--tube-edge); stroke-width: 14; } #pic .tube-i { stroke: var(--tube); stroke-width: 10; }
+  #pic .bend { stroke: var(--accent); stroke-width: 10; stroke-linecap: butt; }
+  #pic .brk { stroke: var(--muted); stroke-width: 2; } #pic .call { stroke: var(--muted); stroke-width: 1.3; } #pic .calldot { fill: var(--muted); }
   #steps:empty { display: none; }
   #steps ol { margin: 0; padding-left: 22px; } #steps li { margin-bottom: 8px; } #steps li::marker { color: var(--accent); font-weight: 700; }
   #steps p { margin: 8px 0 0; color: var(--muted); }
@@ -101,7 +105,7 @@
   #pic .shoe { fill: var(--muted); opacity: .45; } #pic .hook { stroke: var(--text); stroke-width: 3; } #pic .bender svg path { fill: var(--accent); }
   #pic .rollb rect { fill: var(--accent); } #pic .rollb text { fill: #1a1206; }
   #pic .lead { stroke: var(--floor); stroke-width: 1; } #pic .on .lead { stroke: var(--accent); stroke-width: 1.5; } #pic .arr { display: none; fill: var(--accent); }
-  #pic .on .arr { display: block; } #pic .on .mk { stroke: var(--accent); stroke-width: 4; }
+  #pic .on .arr { display: block; } #pic .on .mk { stroke: var(--accent); stroke-width: 5; }
 </style>
 </head>
 <body>
@@ -155,7 +159,7 @@
 <h2>Marks</h2>
 <output id="out"></output>
 <svg id="pic" viewBox="0 0 400 270" width="100%" role="img" aria-label="Drawing of the marks and the finished bend"></svg>
-<p class="note" id="dragHint">Drag the blue dot to change the height, or the obstacle to move it.</p>
+<p class="note" id="dragHint">Drag the blue dot sideways to change the height, or the obstacle up and down to move it.</p>
 </section>
 <div id="steps" class="card"></div>
 </main>
@@ -269,76 +273,92 @@
     unitWas = u;
   });
   const tan = deg => Math.tan(deg * Math.PI / 180);
-  // Top: straight conduit with marks. Bottom: bent shape, drawn to scale (true angles).
+  // Tall picture: the run goes down the screen (conduit end at the top), height goes to the right.
+  // Left: straight conduit with its marks. Middle: the bent conduit as a tube with rounded bends (bender radius).
+  // Right: callouts with dotted leaders to what they measure.
   // marks: [[position, label, step, kind]], kind = arrow (default) | star | notch, or "roll" for a Roll 180° badge on that step.
-  // shape: [[x, height]], more: extra pipes (parallel offsets), box: obstacle [x0, x1, height] or null.
-  // dim: optional height arrow [x, height, label], drawn from the floor up.
+  // shape: [[position, height]], more: extra pipes (parallel offsets), box: obstacle [p0, p1, height, dragField, "round"] or null.
+  // dim: height measure [position, height, "Label value", dragField]; notes: more callouts [label, value, [position, height or null = on the straight conduit]].
   // The view zooms to the bends (not the whole pipe); a ≈ break shows where the pipe goes on.
-  let view = { x: 1, y: 1 };
-  function draw(len, all, shape, box, dim, more = []) {
-    const marks = all.filter(m => m[3] !== "roll"), rolls = all.filter(m => m[3] === "roll");
-    const pts = [shape, ...more].flat(), maxX = Math.max(len, ...pts.map(p => p[0])), maxY = Math.max(...pts.map(p => p[1]));
+  let view = { run: 1, h: 1 };
+  function draw(len, all, shape, box, dim, more = [], notes = []) {
+    const marks = all.filter(m => m[3] !== "roll"), rolls = all.filter(m => m[3] === "roll"), u = $("unit").value;
+    const pts = [shape, ...more].flat(), maxP = Math.max(len, ...pts.map(p => p[0])), maxH = Math.max(...pts.map(p => p[1]));
     const key = [...marks.map(m => m[0]), ...shape.slice(1, -1).map(p => p[0]), ...(box ? box.slice(0, 2) : []), ...(dim ? [dim[0]] : [])];
-    const lo = Math.min(...key), hi = Math.max(...key), pad = Math.max(0.2 * (hi - lo), 0.05 * maxX);
-    const x0 = Math.max(0, lo - pad);
-    // Height of the drawing follows the bend, so a low saddle doesn't leave a tall empty gap.
-    const s = Math.min(370 / (Math.min(maxX, hi + pad) - x0), 130 / maxY), x1 = Math.min(maxX, x0 + 370 / s), sy = Math.max(s, 60 / maxY), G = 181 + maxY * sy, X = x => 15 + (x - x0) * s, Y = y => G - y * sy;
-    // sy: very flat bends get stretched up to ~60px tall so they're readable; angle labels still use the true slope.
-    $("pic").setAttribute("viewBox", `0 0 400 ${G + 14}`);
-    const pipe = 'stroke="#888" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none" clip-path="url(#cut)"';
-    const brk = y => (x0 > 0 ? `<path d="M6 ${y + 9}l5-18M12 ${y + 9}l5-18" stroke="#888" stroke-width="2"/>` : "")
-      + (x1 < maxX ? `<path d="M383 ${y + 9}l5-18M389 ${y + 9}l5-18" stroke="#888" stroke-width="2"/>` : "");
-    let last;
-    // Labels closer than ~75px move up a row (3 rows), so they don't overlap.
-    last = [-1e9, -1e9, -1e9]; const rows = [];
-    marks.map((m, i) => i).sort((i, j) => marks[i][0] - marks[j][0]).forEach(i => {
-      const x = X(marks[i][0]), r = [0, 1, 2].find(k => x - last[k] >= 75) ?? last.indexOf(Math.min(...last));
-      last[r] = x; rows[i] = r;
-    });
-    // Distance between neighbouring marks, under the straight pipe (skipped where there's no room).
-    const sorted = marks.map(m => m[0]).sort((p, q) => p - q), u = $("unit").value;
-    const gaps = sorted.slice(1).map((m, i) => (X(m) - X(sorted[i]) > 58
-      ? `<text class="gap" x="${(X(m) + X(sorted[i])) / 2}" y="131" font-size="13" text-anchor="middle">↔ ${tape(m - sorted[i], u)}</text>` : "")).join("");
-    // Dashed line from each mark down to the bend it makes (nearest bend corner): shows why marks and bends don't line up (shrink).
-    const corners = shape.slice(1, -1).filter(([x]) => x >= x0 && x <= x1);
-    const lead = m => corners.length ? corners.reduce((b, c) => (Math.abs(c[0] - m) < Math.abs(b[0] - m) ? c : b)) : null;
-    // Bent parts in orange with their true angle (the drawing is to scale, so atan of the slope).
-    const segs = shape.slice(1).map((p, i) => {
-      const q = shape[i], dy = Math.abs(p[1] - q[1]), dx = Math.abs(p[0] - q[0]);
-      if (!dy) return "";
-      const ang = Math.round(Math.atan2(dy, dx) * 1800 / Math.PI) / 10;
-      // Angle label only on bends long enough on screen to hold it.
-      const roomy = Math.hypot(X(p[0]) - X(q[0]), Y(p[1]) - Y(q[1])) > 30;
-      return `<line class="seg" x1="${X(q[0])}" y1="${Y(q[1])}" x2="${X(p[0])}" y2="${Y(p[1])}" stroke-width="5" stroke-linecap="round" clip-path="url(#cut)"/>`
-        + (roomy ? `<text class="ang" x="${(X(p[0]) + X(q[0])) / 2 + 8}" y="${(Y(p[1]) + Y(q[1])) / 2 + 16}" font-size="14" font-weight="bold">${ang}°</text>` : "");
-    }).join("");
+    const lo = Math.min(...key), hi = Math.max(...key), pad = Math.max(0.2 * (hi - lo), 0.05 * maxP);
+    const p0 = Math.max(0, lo - pad), p1 = Math.min(maxP, hi + pad);
+    // s: px per inch along the run; sh: across (very flat bends get stretched to ~60px wide; angle labels stay true).
+    const s = Math.min(400 / (p1 - p0), 150 / maxH), sh = Math.max(s, 60 / maxH);
+    const T = 44, BAR = 84, B = 122, Y = p => T + (p - p0) * s, X = h => B + h * sh;
+    let H = Y(p1) + 16;
+    // Callouts on the right, in run order, spread so they never overlap.
+    const calls = [...(dim ? [[dim[2].split(" ")[0], dim[2].slice(dim[2].indexOf(" ") + 1), [dim[0], dim[1]]]] : []), ...notes]
+      .map(([l, v, [p, h]]) => ({ l, v, ax: h == null ? BAR + 8 : X(h), ay: Math.min(Math.max(Y(p), T), Y(p1)) })).sort((a, b) => a.ay - b.ay);
+    let next = T - 14;
+    calls.forEach(c => { c.y = Math.max(c.ay - 20, next); next = c.y + 48; });
+    H = Math.max(H, next) + (rolls.length ? 34 : 0);
+    $("pic").setAttribute("viewBox", `0 0 400 ${H}`);
+    const scr = poly => poly.map(([p, h]) => [X(h), Y(p)]);
+    // Rounded bends: cut each corner back by r·tan(turn/2) and curve through it. r = bender radius for the picked size.
+    const r = (SIZES.find(z => $("size").value.startsWith(z[0])) || [0, 0, 0, 5])[3] * (u === "mm" ? 25.4 : 1) * s;
+    function bent(poly, labels) {
+      const q = scr(poly); let d = `M${q[0]}`; const arcs = [], angs = [];
+      for (let i = 1; i < q.length - 1; i++) {
+        const v = q[i], ua = [q[i - 1][0] - v[0], q[i - 1][1] - v[1]], ub = [q[i + 1][0] - v[0], q[i + 1][1] - v[1]];
+        const la = Math.hypot(...ua), lb = Math.hypot(...ub);
+        if (!la || !lb) continue;
+        const dir = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
+        let turn = Math.abs(dir(poly[i], poly[i + 1]) - dir(poly[i - 1], poly[i])) * 180 / Math.PI;
+        if (turn > 180) turn = 360 - turn;
+        if (turn < 0.5) continue;
+        const scrTurn = Math.PI - Math.acos(Math.max(-1, Math.min(1, (ua[0] * ub[0] + ua[1] * ub[1]) / la / lb)));
+        const k = Math.min(r * Math.tan(scrTurn / 2), la / 2, lb / 2);
+        const A = [v[0] + ua[0] / la * k, v[1] + ua[1] / la * k], C = [v[0] + ub[0] / lb * k, v[1] + ub[1] / lb * k];
+        d += ` L${A} Q${v} ${C}`; arcs.push(`M${A} Q${v} ${C}`);
+        // Angle label on the outside of the bend.
+        const ox = -(ua[0] / la + ub[0] / lb), oy = -(ua[1] / la + ub[1] / lb), on = Math.hypot(ox, oy) || 1;
+        let lx = v[0] + ox / on * 20, lyy = v[1] + oy / on * 20 + 5;
+        if (dim && Math.hypot(lx - X(dim[1]), lyy - Y(dim[0])) < 24) lyy += 24; // keep clear of the drag dot
+        if (labels) angs.push(`<text class="ang" x="${lx}" y="${lyy}" font-size="14" font-weight="bold" text-anchor="middle">${Math.round(turn * 2) / 2}°</text>`);
+      }
+      d += ` L${q[q.length - 1]}`;
+      return `<path d="${d}" class="tube-o" clip-path="url(#cut)"/><path d="${d}" class="tube-i" clip-path="url(#cut)"/>`
+        + arcs.map(a => `<path d="${a}" class="bend" clip-path="url(#cut)"/>`).join("") + angs.join("");
+    }
+    const straight = `M${BAR} ${Y(0)}V${Y(len)}`;
+    const brk = (x, y) => `<path d="M${x - 10} ${y + 3}l20-6M${x - 10} ${y + 9}l20-6" class="brk"/>`;
+    // Mark labels left of the straight conduit, pushed down when they'd overlap.
+    let lastY = -1e9; const ly = [];
+    marks.map((m, i) => i).sort((i, j) => marks[i][0] - marks[j][0]).forEach(i => { ly[i] = Math.max(Y(marks[i][0]) + 5, lastY + 17); lastY = ly[i]; });
+    const corners = scr(shape.slice(1, -1)).filter(([, y]) => y >= T && y <= Y(p1));
+    const lead = y => corners.length ? corners.reduce((b, c) => (Math.abs(c[1] - y) < Math.abs(b[1] - y) ? c : b)) : null;
     $("pic").innerHTML =
-      `<clipPath id="cut"><rect x="${x0 > 0 ? 18 : 0}" y="0" width="${(x1 < maxX ? 382 : 400) - (x0 > 0 ? 18 : 0)}" height="${G + 14}"/></clipPath>
-       <text x="15" y="16" font-size="15" fill="#555">Mark the straight conduit (measured from the end)</text>
-       <line x1="${X(0)}" y1="87" x2="${X(len)}" y2="87" ${pipe}/>${brk(87)}
-       ${marks.map(([m, t, st, kind], i) => { const v = lead(m); return `<g ${st == null ? "" : `data-s="${st}"`}>
-         ${v ? `<line class="lead" x1="${X(m)}" y1="99" x2="${X(v[0])}" y2="${Y(v[1])}" stroke-dasharray="2 4"/>` : ""}
-         <line class="mk" x1="${X(m)}" y1="75" x2="${X(m)}" y2="99" stroke="#c76b00" stroke-width="2"/>
-         <line x1="${X(m)}" y1="28" x2="${X(m)}" y2="115" stroke="transparent" stroke-width="28"/>
-         <g class="bender"><path class="shoe" d="M${X(m) - 16} 90a16 16 0 0 0 32 0z"/><path class="hook" d="M${X(m) - 17} 97V79h9" fill="none"/>
-           <svg x="${X(m) - 7}" y="91" width="14" height="14" viewBox="0 0 24 24">${ICON[kind || "arrow"]}</svg></g>
-         <text x="${X(m)}" y="${[70, 54, 38][rows[i]]}" font-size="15" text-anchor="middle" font-weight="bold">${t}</text></g>`; }).join("")}
-       ${rolls.map(([, , st]) => `<g data-s="${st}"><g class="rollb"><rect x="140" y="138" width="120" height="24" rx="12"/>
-         <text x="200" y="155" font-size="14" font-weight="bold" text-anchor="middle">↻ Roll 180°</text></g></g>`).join("")}
-       ${x0 > 0 ? `<text class="gap" x="22" y="108" font-size="12">← end</text>` : ""}
-       ${gaps}<text x="15" y="159" font-size="15" fill="#555">After bending</text>
-       <line x1="5" y1="${Y(0) + 4}" x2="395" y2="${Y(0) + 4}" class="floor" stroke="#bbb" stroke-dasharray="4 4"/>${brk(Y(0))}
+      `<clipPath id="cut"><rect x="0" y="${T - (p0 > 0 ? 6 : 30)}" width="400" height="${Y(p1) - T + (p0 > 0 ? 6 : 30) + (p1 < maxP ? 0 : 30)}"/></clipPath>
+       <text x="${BAR}" y="18" font-size="13" text-anchor="middle" fill="#555">Straight</text>
+       <text x="${B + 20}" y="18" font-size="13" fill="#555">After bending</text>
+       ${p0 > 0 ? `<text x="${BAR}" y="34" font-size="11" text-anchor="middle" fill="#555">↑ end</text>` : ""}
+       ${p0 > 0 ? brk(BAR, T - 8) + brk(B, T - 8) : ""}${p1 < maxP ? brk(BAR, Y(p1)) + brk(B, Y(p1)) : ""}
+       <line x1="${B - 8}" y1="${T - 6}" x2="${B - 8}" y2="${Y(p1)}" class="floor" stroke-dasharray="4 4"/>
        ${!box ? "" : box[4] === "round"
-         ? `<ellipse data-dragx="${box[3]}" cx="${X((box[0] + box[1]) / 2)}" cy="${Y(box[2] / 2) + 2}" rx="${box[2] * s / 2}" ry="${box[2] * sy / 2}" class="obs" fill="#f2b8a2" stroke="#b5532c"/>`
-         : `<rect data-dragx="${box[3] || ""}" x="${X(box[0])}" y="${Y(box[2]) + 2}" width="${(box[1] - box[0]) * s}" height="${box[2] * sy + 2}" class="obs" fill="#f2b8a2" stroke="#b5532c"/>`}
-       ${[...more, shape].map(sh => `<polyline points="${sh.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")}" ${pipe}/>`).join("")}${segs}
-       ${dim ? `<path d="M${X(dim[0]) - 5} ${Y(0)}h10M${X(dim[0])} ${Y(0)}V${Y(dim[1])}M${X(dim[0]) - 5} ${Y(dim[1])}h10" class="dim" stroke="#1a5fb4" stroke-width="1.5"/>
-         ${dim[4] === "top" // label above the dot (saddle peak), where there's free space
-           ? `<text x="${X(dim[0])}" y="${Y(dim[1]) - 16}" font-size="15" text-anchor="middle" fill="#1a5fb4">${dim[2]}</text>`
-           : `<text x="${X(dim[0]) + (X(dim[0]) > 290 ? -8 : 8)}" y="${(Y(0) + Y(dim[1])) / 2 + 5}" font-size="15" text-anchor="${X(dim[0]) > 290 ? "end" : "start"}" fill="#1a5fb4">${dim[2]}</text>`}
-         ${dim[3] ? `<circle class="handle" data-drag="${dim[3]}" cx="${X(dim[0])}" cy="${Y(dim[1])}" r="9"/><circle data-drag="${dim[3]}" cx="${X(dim[0])}" cy="${Y(dim[1])}" r="24" fill="transparent"/>` : ""}` : ""}`;
+         ? `<ellipse data-dragx="${box[3]}" cx="${B - 8 + box[2] * sh / 2}" cy="${Y((box[0] + box[1]) / 2)}" rx="${box[2] * sh / 2}" ry="${(box[1] - box[0]) * s / 2}" class="obs"/>`
+         : `<rect data-dragx="${box[3] || ""}" x="${B - 8}" y="${Y(box[0])}" width="${box[2] * sh}" height="${(box[1] - box[0]) * s}" class="obs"/>`}
+       <path d="${straight}" class="tube-o" clip-path="url(#cut)"/><path d="${straight}" class="tube-i" clip-path="url(#cut)"/>
+       ${more.map(pp => bent(pp, false)).join("")}${bent(shape, true)}
+       ${marks.map(([m, t, st, kind], i) => { const y = Y(m), v = lead(y); return `<g ${st == null ? "" : `data-s="${st}"`}>
+         ${v ? `<line class="lead" x1="${BAR + 10}" y1="${y}" x2="${v[0]}" y2="${v[1]}" stroke-dasharray="2 4"/>` : ""}
+         <line class="mk" x1="${BAR - 11}" y1="${y}" x2="${BAR + 11}" y2="${y}" stroke-width="2.5"/>
+         <rect x="0" y="${y - 12}" width="${BAR + 14}" height="24" fill="transparent"/>
+         <g class="bender"><path class="shoe" d="M${BAR + 8} ${y - 13}a13 13 0 0 1 0 26z"/><path class="hook" d="M${BAR + 11} ${y - 15}H${BAR - 11}v7" fill="none"/>
+           <svg x="${BAR + 8}" y="${y - 5}" width="10" height="10" viewBox="0 0 24 24">${ICON[kind || "arrow"]}</svg></g>
+         <text x="${BAR - 15}" y="${ly[i]}" font-size="14" text-anchor="end" font-weight="bold">${t}</text></g>`; }).join("")}
+       ${dim ? `<path d="M${B - 8} ${Y(dim[0])}H${X(dim[1])}M${B - 8} ${Y(dim[0]) - 5}v10M${X(dim[1])} ${Y(dim[0]) - 5}v10" class="dim" stroke-width="1.5"/>
+         ${dim[3] ? `<circle class="handle" data-drag="${dim[3]}" cx="${X(dim[1])}" cy="${Y(dim[0])}" r="9"/><circle data-drag="${dim[3]}" cx="${X(dim[1])}" cy="${Y(dim[0])}" r="24" fill="transparent"/>` : ""}` : ""}
+       ${calls.map(c => `<line class="call" x1="286" y1="${c.y + 14}" x2="${c.ax}" y2="${c.ay}" stroke-dasharray="1 3"/><circle class="calldot" cx="${c.ax}" cy="${c.ay}" r="3"/>
+         <text x="292" y="${c.y + 9}" font-size="12" fill="#555">${c.l}</text><text x="292" y="${c.y + 31}" font-size="20" font-weight="bold">${c.v}</text>`).join("")}
+       ${rolls.map(([, , st]) => `<g data-s="${st}"><g class="rollb"><rect x="140" y="${H - 30}" width="120" height="24" rx="12"/>
+         <text x="200" y="${H - 13}" font-size="14" font-weight="bold" text-anchor="middle">↻ Roll 180°</text></g></g>`).join("")}`;
     const k = $("pic").getBoundingClientRect().width / 400;
-    view = { x: s * k, y: sy * k }; // screen px per inch (or mm), for dragging
+    view = { run: s * k, h: sh * k }; // screen px per inch (or mm), for dragging
     $("dragHint").hidden = !(dim && dim[3]) && !(box && box[3]);
   }
   const SIZE = ["Conduit size", "Pick the pipe you are bending. Offsets and saddles use the same table numbers for every size; only the 90° take-up changes."];
@@ -428,7 +448,8 @@
       $("out").innerHTML = `Marks apart: ${f(r.distance)}<br>Shrink: ${f(r.shrink)}`;
       // No fixed start for an offset, so the drawing puts the first mark one spacing in.
       const d = r.distance;
-      draw(3 * d, [[d, "Mark 1", 1], [2 * d, "Mark 2", 3], [0, "", 2, "roll"]], [[0, 0], [d, 0], [d + run, h], [2 * d + run, h]], null, [1.5 * d + run, h, `Height ${t(h)}`, "h"]);
+      draw(3 * d, [[d, "Mark 1", 1], [2 * d, "Mark 2", 3], [0, "", 2, "roll"]], [[0, 0], [d, 0], [d + run, h], [2 * d + run, h]], null, [1.5 * d + run, h, `Height ${t(h)}`, "h"], [],
+        [["Between marks", t(d), [d + run / 2, h / 2]], ["Shrink", t(r.shrink), [2 * d + run, h]]]);
       const a = $("a").value;
       steps([
         `Make Mark 1 where the offset should start. Make Mark 2 ${t(d)} past it.`,
@@ -444,7 +465,8 @@
         ? `Mark from end: ${f(r.mark)}<br>Arrow on the mark.<br><small>Take-up ${TAKE_UP[u][$("size").value]} ${u}</small>`
         : "Stub is shorter than the take-up for this size.";
       if (r.mark > 0) {
-        draw(2.5 * h, [[0, "End"], [r.mark, t(r.mark), 1]], [[0, h], [0, 0], [1.5 * h, 0]], null, [0.25 * h, h, `Stub ${t(h)}`, "stubH"]);
+        draw(2.5 * h, [[0, "End"], [r.mark, t(r.mark), 1]], [[0, h], [0, 0], [1.5 * h, 0]], null, [0.25 * h, h, `Stub ${t(h)}`, "stubH"], [],
+          [["Mark from end", t(r.mark), [r.mark, null]], ["Take-up", `${TAKE_UP[u][$("size").value]} ${u}`, [0, 0]]]);
         steps([
           `Measure ${t(r.mark)} from the end of the conduit and mark it.`,
           `Lay the conduit on the floor in the bender, hook facing the end, <b>arrow on the mark</b>.`,
@@ -456,7 +478,7 @@
       const L = num("len"), lead = L / 4;
       r = backToBack(L);
       $("out").innerHTML = `Mark from back of first 90: ${f(r.mark)}<br>Star on the mark, bender facing the other way.`;
-      draw(L + 2 * lead, [[lead, "1st 90", 0], [lead + L, t(L), 2, "star"]], [[lead, lead], [lead, 0], [lead + L, 0], [lead + L, lead]], null);
+      draw(L + 2 * lead, [[lead, "1st 90", 0], [lead + L, t(L), 2, "star"]], [[lead, lead], [lead, 0], [lead + L, 0], [lead + L, lead]], null, null, [], [["Outside to outside", t(L), [lead + L / 2, 0]]]);
       steps([
         `Bend the first 90 (use 90° stub-up).`,
         `From the <b>back</b> (outside) of the first 90, measure ${t(L)} along the pipe and mark it.`,
@@ -481,7 +503,8 @@
         draw(r.last * 1.15, [[r.first, t(r.first), 4], [r.center, t(r.center), 1, "notch"], [r.last, t(r.last), 3], [0, "", 2, "roll"]],
           [[0, 0], [d - run, 0], [d, r.height], [d + run, 0], [r.last * 1.15 - 2 * r.shrink, 0]],
           len3 > 0 ? [d - len3 / 2, d + len3 / 2, h, "d3"] : [d - h / 2, d + h / 2, h, "d3", "round"],
-          [d, h, `Height ${t(h)}`, "h", "top"]);
+          [d, h, `Height ${t(h)}`, "h"], [],
+          [["Center to each side", t(r.side), [d + run / 2, r.height / 2]], ["Shrink to center", t(r.shrink), [d, r.height]]]);
         steps([
           rounded
             ? `Mark the side marks at ${t(r.first)} and ${t(r.last)}, and the center at ${t(r.center)}.`
@@ -502,7 +525,8 @@
       const m = r.marks, end = m[3] * 1.15;
       if (m[0] > 0) draw(end, [...m.map((x, i) => [x, String(i + 1), [1, 2, 4, 3][i]]), [0, "", 2, "roll"], [0, "", 4, "roll"]],
         [[0, 0], [m[0], 0], [m[0] + run, h], [m[0] + run + w, h], [m[0] + 2 * run + w, 0], [end - r.shrink, 0]],
-        [d, d + w, h, "d4"], [d + w * 0.12, h, `Height ${t(h)}`, "h"]);
+        [d, d + w, h, "d4"], [d + w / 2, h, `Height ${t(h)}`, "h"], [],
+        [["Between marks", t(m[1] - m[0]), [m[0] + run / 2, h / 2]], ["Shrink", t(r.shrink), [end - r.shrink, 0]]]);
       if (m[0] > 0) {
         const a = $("a").value;
         steps([
@@ -518,7 +542,8 @@
       const h = num("h"), a = $("a").value;
       r = kick(h, num("a"));
       $("out").innerHTML = `Pipe in the slope: ${f(r.travel)}<br>Floor distance: ${f(r.run)}<br>One bend, ${a}°, arrow where the kick starts.`;
-      draw(3 * r.run, [[r.run, "Arrow", 1]], [[0, 0], [r.run, 0], [2 * r.run, h]], null, [2 * r.run, h, `Height ${t(h)}`, "h"]);
+      draw(3 * r.run, [[r.run, "Arrow", 1]], [[0, 0], [r.run, 0], [2 * r.run, h]], null, [2 * r.run, h, `Height ${t(h)}`, "h"], [],
+        [["Pipe in slope", t(r.travel), [1.5 * r.run, h / 2]]]);
       steps([
         `Mark where the kick should start (for example, the distance out from the box).`,
         `<b>Arrow on the mark</b>, hook toward the end you measured from. Bend to ${a}°. Go 1–2° past the line: the pipe springs back.`,
@@ -530,7 +555,8 @@
       const d = r.distance, run = r.trueH / tan(num("a")), turn = Math.round(r.roll);
       $("out").innerHTML = `True offset: ${f(r.trueH)}<br>Marks apart: ${f(d)}<br>Shrink: ${f(r.shrink)}<br>Turn the conduit <b>${turn}°</b> off vertical`;
       draw(3 * d, [[d, "Mark 1", 1], [2 * d, "Mark 2", 3], [0, "", 2, "roll"]], [[0, 0], [d, 0], [d + run, r.trueH], [2 * d + run, r.trueH]], null,
-        [1.5 * d + run, r.trueH, `True ${t(r.trueH)}`]);
+        [1.5 * d + run, r.trueH, `Offset ${t(r.trueH)}`], [],
+        [["Turn", `${turn}°`, [d, 0]], ["Between marks", t(d), [d + run / 2, r.trueH / 2]]]);
       steps([
         `True offset = √(rise² + roll²) = ${t(r.trueH)}. Make Mark 1 where it starts and Mark 2 ${t(d)} past it.`,
         `<b>Arrow on Mark 1</b>. Turn the conduit ${turn}° off vertical, toward the roll side, then bend to ${a}°.`,
@@ -550,7 +576,7 @@
       const sp = num("sp"), endX = pn[1] * 1.3 - r.shrink;
       const pipeShape = k => { const y = (n - 1 - k) * sp, x = m1 + k * sh; return [[0, y], [x, y], [x + run, y + h], [endX, y + h]]; };
       draw(pn[1] * 1.3, [[p1[0], "P1", 0], [p1[1], "P1", 0], [pn[0], `P${n}`, 1], [pn[1], `P${n}`, 1]],
-        pipeShape(0), null, [m1 + (n - 1) * sh + 2 * run, h, `Height ${t(h)}`, "h"], [...Array(n - 1)].map((_, k) => pipeShape(k + 1)));
+        pipeShape(0), null, [m1 + (n - 1) * sh + 2 * run, h, `Height ${t(h)}`, "h"], [...Array(n - 1)].map((_, k) => pipeShape(k + 1)), [["Shift per pipe", t(sh), [m1, (n - 1) * sp]]]);
       steps([
         `Start with <b>pipe 1, the one on the inside of the first bend</b>. Bend a normal offset: arrow on ${t(p1[0])}, ${a}°, roll 180°, arrow on ${t(p1[1])}, ${a}°.`,
         `For each next pipe outward, move both marks <b>${t(sh)} farther from the end</b> (pipe ${n}: ${t(pn[0])} and ${t(pn[1])}).`,
@@ -571,7 +597,7 @@
       });
       const end = Math.max(...all) * 1.15;
       if (res[res.length - 1].type !== "kick") shape.push([end, y]);
-      draw(end, res.flatMap((b, i) => b.marks.map((m, j) => [m, t(m), i + 1, b.type === "s3" && j === 1 ? "notch" : "arrow"])), shape, null, null);
+      draw(end, res.flatMap((b, i) => b.marks.map((m, j) => [m, t(m), i + 1, b.type === "s3" && j === 1 ? "notch" : "arrow"])), shape, null, null, [], [["Total shrink", t(res[res.length - 1].shrinkSoFar), [Math.max(...all), y]]]);
       steps([`Make every mark first, all measured from the same end: ${all.map(t).join(", ")}.`,
         ...res.map(b => {
           const [m1, m2, m3] = b.marks.map(t);
@@ -630,12 +656,12 @@
   $("pic").addEventListener("pointerdown", e => {
     const el = e.target.closest("[data-drag], [data-dragx]"); if (!el) return;
     const id = el.dataset.drag || el.dataset.dragx; if (!id) return;
-    drag = { id, x: !el.dataset.drag, start: num(id), at: el.dataset.drag ? e.clientY : e.clientX, k: el.dataset.drag ? view.y : view.x };
+    drag = { id, pos: !el.dataset.drag, start: num(id), at: el.dataset.drag ? e.clientX : e.clientY, k: el.dataset.drag ? view.h : view.run };
     $("pic").setPointerCapture(e.pointerId); e.preventDefault();
   });
   $("pic").addEventListener("pointermove", e => {
     if (!drag) return;
-    const moved = drag.x ? e.clientX - drag.at : drag.at - e.clientY, step = $("unit").value === "in" ? 1 / 8 : 1;
+    const moved = (drag.pos ? e.clientY : e.clientX) - drag.at, step = $("unit").value === "in" ? 1 / 8 : 1;
     set(drag.id, Math.max(step, Math.round((drag.start + moved / drag.k) / step) * step)); render();
   });
   ["pointerup", "pointercancel"].forEach(ev => $("pic").addEventListener(ev, () => { if (drag) { drag = null; save(); } }));
