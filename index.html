@@ -80,6 +80,13 @@
          border: 1px dashed var(--accent); background: transparent; color: var(--accent-text); margin-bottom: 12px; }
   #pic .seg { stroke: var(--accent); } #pic .ang { fill: var(--accent-text); } #pic .gap { fill: var(--muted); }
   .chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .ico { width: 18px; height: 18px; fill: var(--accent); vertical-align: -3px; margin-right: 6px; }
+  #steps .big { font-size: 22px; line-height: 1.45; margin: 6px 0 16px; min-height: 4.4em; } #steps .big .ico { width: 24px; height: 24px; }
+  #steps .count { font-size: 14px; font-weight: 600; color: var(--accent-text); }
+  .nav { flex: 1; font-family: inherit; font-weight: 700; font-size: 18px; padding: 16px; border-radius: 12px; cursor: pointer;
+         border: 1px solid var(--line); background: var(--card); color: var(--text); }
+  .nav.next { background: var(--accent); border-color: var(--accent); color: #fff; } .nav:disabled { opacity: .4; }
+  .link { display: block; margin: 12px auto 0; background: none; border: 0; color: var(--link); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
   #steps li { cursor: pointer; padding: 4px 6px; border-radius: 8px; }
   #steps li.on { background: color-mix(in srgb, var(--accent) 15%, transparent); }
   #steps li.done { text-decoration: line-through; color: var(--muted); }
@@ -331,12 +338,30 @@
       ["Marks", "All measured from the same end. The shrink of each bend is added to the marks after it."]],
   };
   // Bender marks differ by brand: arrow = start of bend, star = back of 90, notch/teardrop = saddle center.
+  // Same icons as the Bender marks table, picked from the step's wording.
+  const ICON = { arrow: '<path d="M12 3l8 14H4z"/>', star: '<path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z"/>',
+    notch: '<path d="M12 2C9 8 6 11.5 6 15a6 6 0 0012 0c0-3.5-3-7-6-13z"/>' };
+  const icon = s => {
+    const k = /notch|teardrop/i.test(s) ? "notch" : /\bstar\b/i.test(s) ? "star" : /arrow on/i.test(s) ? "arrow" : "";
+    return k ? `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>` : "";
+  };
+  // cur = -1: the whole list. cur >= 0: step-by-step mode, one big step with Back / Next.
+  let cur = -1;
   function steps(list) {
-    $("steps").innerHTML = `<h2>How to bend</h2><ol>${list.map((s, i) => `<li data-s="${i}">${s}</li>`).join("")}</ol>
-      <p><small>Tap a step to check it off and see its mark in the drawing. Check the marks on your bender: some brands use different symbols.</small></p>`;
+    cur = Math.min(cur, list.length - 1);
+    $("steps").innerHTML = `<h2>How to bend</h2>` + (cur < 0
+      ? `<ol>${list.map((s, i) => `<li data-s="${i}">${icon(s)}${s}</li>`).join("")}</ol>
+        <button type="button" class="add" data-go="0">▶ Step by step</button>
+        <p><small>Tap a step to check it off and see its mark in the drawing. Check the marks on your bender: some brands use different symbols.</small></p>`
+      : `<div class="count">Step ${cur + 1} of ${list.length}</div><p class="big">${icon(list[cur])}${list[cur]}</p>
+        <div class="row"><button type="button" class="nav" data-go="${cur - 1}" ${cur ? "" : "disabled"}>◀ Back</button>
+        <button type="button" class="nav next" data-go="${cur + 1 < list.length ? cur + 1 : -1}">${cur + 1 < list.length ? "Next ▶" : "Done ✓"}</button></div>
+        <button type="button" class="link" data-go="-1">Show all steps</button>`);
+    if (cur >= 0) setTimeout(() => focusStep(String(cur)));
   }
   function render() {
     const bend = $("bend").value, u = $("unit").value, f = x => `<b>${tape(x, u)}</b>`;
+    if (bend !== render.bend) { cur = -1; render.bend = bend; } // new bend type: back to the full list
     document.querySelectorAll("[data-for]").forEach(el => el.hidden = !el.dataset.for.split(" ").includes(bend));
     document.querySelectorAll(".chips[data-target] button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === $(b.parentNode.dataset.target).value));
     // Every visible number must be > 0 (or >= 0 for fields marked min="0").
@@ -538,6 +563,12 @@
   // Steps and drawing marks are linked by data-s: tap either to highlight both (arrow under the mark).
   const focusStep = i => document.querySelectorAll("#steps li, #pic [data-s]").forEach(el => el.classList.toggle("on", el.dataset.s === i));
   $("steps").addEventListener("click", e => {
+    const go = e.target.closest("[data-go]");
+    if (go) {
+      cur = +go.dataset.go; render();
+      if (cur >= 0) $("pic").scrollIntoView({ block: "start", behavior: "smooth" }); // drawing + step on screen together
+      return;
+    }
     const li = e.target.closest("li"); if (!li) return;
     li.classList.toggle("done"); focusStep(li.dataset.s);
   });
@@ -559,6 +590,7 @@
   $("pic").addEventListener("click", e => {
     const g = e.target.closest("[data-s]"); if (!g) return;
     focusStep(g.dataset.s);
+    if (cur >= 0) { cur = +g.dataset.s; render(); return; } // step-by-step: jump to that mark's step
     document.querySelector(`#steps li[data-s="${g.dataset.s}"]`).scrollIntoView({ block: "nearest", behavior: "smooth" });
   });
   // Reference tables, built from the same numbers the calculator uses (bend.js).
