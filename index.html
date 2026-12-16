@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Conduit Bender</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
@@ -11,10 +12,12 @@
 <meta name="theme-color" content="#1f2933">
 <style>
   :root { --bg: #f2f4f7; --card: #fff; --text: #1f2933; --muted: #616e7c; --line: #d9dee5;
-          --accent: #e67814; --accent-text: #b35c0a; --link: #1a5fb4; --bar: #1f2933; }
+          --accent: #e67814; --accent-text: #b35c0a; --link: #1a5fb4; --bar: #1f2933;
+          --obs: #f2b8a2; --obs-line: #b5532c; --floor: #9aa5b1; color-scheme: light dark; }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #111418; --card: #1c2128; --text: #e6e9ed; --muted: #9aa5b1; --line: #323a44;
-            --accent: #f08a2c; --accent-text: #f5a35a; --link: #79a8ff; --bar: #0b0d10; }
+            --accent: #f08a2c; --accent-text: #f5a35a; --link: #79a8ff; --bar: #0b0d10;
+            --obs: #5a3328; --obs-line: #e08a6a; --floor: #5b6672; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.45 -apple-system, system-ui, "Segoe UI", sans-serif; }
@@ -40,6 +43,8 @@
   output small { color: var(--muted); }
   #pic { display: block; margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
   #pic text { fill: var(--text); } #pic text[fill="#555"] { fill: var(--muted); } #pic text[fill="#1a5fb4"] { fill: var(--link); }
+  #pic .mk { stroke: var(--accent); } #pic .dim { stroke: var(--link); } #pic .floor { stroke: var(--floor); }
+  #pic .obs { fill: var(--obs); stroke: var(--obs-line); }
   #steps:empty { display: none; }
   #steps ol { margin: 0; padding-left: 22px; } #steps li { margin-bottom: 8px; } #steps li::marker { color: var(--accent); font-weight: 700; }
   #steps p { margin: 8px 0 0; color: var(--muted); }
@@ -64,11 +69,11 @@
   nav { display: flex; gap: 6px; max-width: 520px; margin: 12px auto 0; padding: 0 12px; }
   nav button { flex: 1; font-family: inherit; font-weight: 600; font-size: 15px; padding: 11px; border-radius: 10px; cursor: pointer;
                border: 1px solid var(--line); background: var(--card); color: var(--muted); }
-  nav button[aria-current] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  nav button[aria-current] { background: var(--accent); border-color: var(--accent); color: #1a1206; }
   [hidden] { display: none !important; }
   .step { flex: none; width: 46px; padding: 0; font-size: 24px; font-weight: 700; border-radius: 10px; cursor: pointer;
           border: 1px solid var(--line); background: var(--card); color: var(--text); margin-top: 5px; touch-action: manipulation; }
-  .step:active { background: var(--accent); color: #fff; }
+  .step:active { background: var(--accent); color: #1a1206; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
   .chips button { flex: 1 1 30%; font-family: inherit; font-weight: 600; font-size: 15px; padding: 12px 6px; border-radius: 10px; cursor: pointer;
                   border: 1px solid var(--line); background: var(--bg); color: var(--text); }
@@ -79,13 +84,13 @@
   .add { width: 100%; font-family: inherit; font-weight: 600; font-size: 16px; padding: 12px; border-radius: 10px; cursor: pointer;
          border: 1px dashed var(--accent); background: transparent; color: var(--accent-text); margin-bottom: 12px; }
   #pic .seg { stroke: var(--accent); } #pic .ang { fill: var(--accent-text); } #pic .gap { fill: var(--muted); }
-  .chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #1a1206; }
   .ico { width: 18px; height: 18px; fill: var(--accent); vertical-align: -3px; margin-right: 6px; }
   #steps .big { font-size: 22px; line-height: 1.45; margin: 6px 0 16px; min-height: 4.4em; } #steps .big .ico { width: 24px; height: 24px; }
   #steps .count { font-size: 14px; font-weight: 600; color: var(--accent-text); }
   .nav { flex: 1; font-family: inherit; font-weight: 700; font-size: 18px; padding: 16px; border-radius: 12px; cursor: pointer;
          border: 1px solid var(--line); background: var(--card); color: var(--text); }
-  .nav.next { background: var(--accent); border-color: var(--accent); color: #fff; } .nav:disabled { opacity: .4; }
+  .nav.next { background: var(--accent); border-color: var(--accent); color: #1a1206; } .nav:disabled { opacity: .4; }
   .link { display: block; margin: 12px auto 0; background: none; border: 0; color: var(--link); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
   #steps li { cursor: pointer; padding: 4px 6px; border-radius: 8px; }
   #steps li.on { background: color-mix(in srgb, var(--accent) 15%, transparent); }
@@ -278,15 +283,15 @@
          <path class="arr" d="M${X(m)} 102l-7 12h14z"/>
          <text x="${X(m)}" y="${[70, 54, 38][rows[i]]}" font-size="15" text-anchor="middle" font-weight="bold">${t}</text></g>`).join("")}
        ${gaps}<text x="15" y="159" font-size="15" fill="#555">After bending</text>
-       <line x1="5" y1="${Y(0) + 4}" x2="395" y2="${Y(0) + 4}" stroke="#bbb" stroke-dasharray="4 4"/>${brk(Y(0))}
+       <line x1="5" y1="${Y(0) + 4}" x2="395" y2="${Y(0) + 4}" class="floor" stroke="#bbb" stroke-dasharray="4 4"/>${brk(Y(0))}
        ${!box ? "" : box[4] === "round"
-         ? `<ellipse data-dragx="${box[3]}" cx="${X((box[0] + box[1]) / 2)}" cy="${Y(box[2] / 2) + 2}" rx="${box[2] * s / 2}" ry="${box[2] * sy / 2}" fill="#f2b8a2" stroke="#b5532c"/>`
-         : `<rect data-dragx="${box[3] || ""}" x="${X(box[0])}" y="${Y(box[2]) + 2}" width="${(box[1] - box[0]) * s}" height="${box[2] * sy + 2}" fill="#f2b8a2" stroke="#b5532c"/>`}
+         ? `<ellipse data-dragx="${box[3]}" cx="${X((box[0] + box[1]) / 2)}" cy="${Y(box[2] / 2) + 2}" rx="${box[2] * s / 2}" ry="${box[2] * sy / 2}" class="obs" fill="#f2b8a2" stroke="#b5532c"/>`
+         : `<rect data-dragx="${box[3] || ""}" x="${X(box[0])}" y="${Y(box[2]) + 2}" width="${(box[1] - box[0]) * s}" height="${box[2] * sy + 2}" class="obs" fill="#f2b8a2" stroke="#b5532c"/>`}
        <polyline points="${shape.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")}" ${pipe}/>${segs}
-       ${dim ? `<path d="M${X(dim[0]) - 5} ${Y(0)}h10M${X(dim[0])} ${Y(0)}V${Y(dim[1])}M${X(dim[0]) - 5} ${Y(dim[1])}h10" stroke="#1a5fb4" stroke-width="1.5"/>
+       ${dim ? `<path d="M${X(dim[0]) - 5} ${Y(0)}h10M${X(dim[0])} ${Y(0)}V${Y(dim[1])}M${X(dim[0]) - 5} ${Y(dim[1])}h10" class="dim" stroke="#1a5fb4" stroke-width="1.5"/>
          ${dim[4] === "top" // label above the dot (saddle peak), where there's free space
            ? `<text x="${X(dim[0])}" y="${Y(dim[1]) - 16}" font-size="15" text-anchor="middle" fill="#1a5fb4">${dim[2]}</text>`
-           : `<text x="${X(dim[0]) + 8}" y="${(Y(0) + Y(dim[1])) / 2 + 5}" font-size="15" fill="#1a5fb4">${dim[2]}</text>`}
+           : `<text x="${X(dim[0]) + (X(dim[0]) > 290 ? -8 : 8)}" y="${(Y(0) + Y(dim[1])) / 2 + 5}" font-size="15" text-anchor="${X(dim[0]) > 290 ? "end" : "start"}" fill="#1a5fb4">${dim[2]}</text>`}
          ${dim[3] ? `<circle class="handle" data-drag="${dim[3]}" cx="${X(dim[0])}" cy="${Y(dim[1])}" r="9"/><circle data-drag="${dim[3]}" cx="${X(dim[0])}" cy="${Y(dim[1])}" r="24" fill="transparent"/>` : ""}` : ""}`;
     const k = $("pic").getBoundingClientRect().width / 400;
     view = { x: s * k, y: sy * k }; // screen px per inch (or mm), for dragging
@@ -383,7 +388,7 @@
       const a = $("a").value;
       steps([
         `Make Mark 1 where the offset should start. Make Mark 2 ${t(d)} past it.`,
-        `Put the conduit in the bender, hook toward the end, <b>arrow on Mark 1</b>. Bend to ${a}°.`,
+        `Put the conduit in the bender, hook toward the end you measured from, <b>arrow on Mark 1</b>. Bend to ${a}°. Go 1–2° past the line: the pipe springs back.`,
         `Slide the conduit forward and <b>roll it over 180°</b> (the first bend points down).`,
         `<b>Arrow on Mark 2</b>, bend to ${a}°. Sight down the pipe: both bends must be in one line.`,
         `Check: the ends are parallel and ${t(h)} apart. The run is ${t(r.shrink)} shorter.`,
@@ -399,7 +404,7 @@
         steps([
           `Measure ${t(r.mark)} from the end of the conduit and mark it.`,
           `Lay the conduit on the floor in the bender, hook facing the end, <b>arrow on the mark</b>.`,
-          `Keep heavy foot pressure on the heel and pull the handle until the stub is at 90° (check with a level).`,
+          `Keep heavy foot pressure on the heel and pull a little past 90° (the pipe springs back). Check with a level on the stub.`,
           `Check: floor to end of conduit is ${t(h)}.`,
         ]);
       }
@@ -407,12 +412,12 @@
       const L = num("len"), lead = L / 4;
       r = backToBack(L);
       $("out").innerHTML = `Mark from back of first 90: ${f(r.mark)}<br>Star on the mark, bender facing the other way.`;
-      draw(L + 2 * lead, [[lead, "1st 90", 0], [lead + L, t(L), 2]], [[0, lead], [0, 0], [L, 0], [L, lead]], null);
+      draw(L + 2 * lead, [[lead, "1st 90", 0], [lead + L, t(L), 2]], [[lead, lead], [lead, 0], [lead + L, 0], [lead + L, lead]], null);
       steps([
         `Bend the first 90 (use 90° stub-up).`,
         `From the <b>back</b> (outside) of the first 90, measure ${t(L)} along the pipe and mark it.`,
         `<b>Turn the bender around</b> so it faces the first stub. Put the <b>star</b> on the mark.`,
-        `Bend to 90°. Both stubs point the same way, in the same plane.`,
+        `Bend a little past 90° (it springs back). Both stubs point the same way, in the same plane.`,
         `Check: outside to outside is ${t(L)}.`,
       ]);
     } else if (bend === "s3") {
@@ -423,7 +428,7 @@
       r = { ...r, side: r.last - r.center, center: rounded ? Math.round(r.center) : r.center };
       $("out").innerHTML = r.first > 0
         ? `Side mark: ${f(r.first)} (${sa}°)<br>Center: ${f(r.center)} (${ca}°)<br>Side mark: ${f(r.last)} (${sa}°)`
-          + `<br>${rounded ? "Exact center" : "Center"} to each side: ${f(r.side)}<br>Shrink (added to center): ${f(r.shrink)}`
+          + `<br>${rounded ? "Exact center" : "Center"} to each side: ${f(r.side)}<br>Shrink to center (added to center mark): ${f(r.shrink)}<br>Whole run gets shorter by: ${f(2 * r.shrink)}`
           + (num("len3") > 0 ? `<br><small>Center raised to ${tape(r.height, u)} to clear the ends</small>` : "")
         : "Obstacle is too close to the conduit end for this height.";
       if (r.first > 0) {
@@ -437,7 +442,7 @@
           rounded
             ? `Mark the side marks at ${t(r.first)} and ${t(r.last)}, and the center at ${t(r.center)}.`
             : `Mark the center at ${t(r.center)}, then measure <b>${t(r.side)} each way</b> for the side marks (${t(r.first)} and ${t(r.last)}).`,
-          `Put the <b>center mark on the notch</b> (teardrop / saddle mark) of the bender. Bend to <b>${ca}°</b>.`,
+          `Put the <b>center mark on the notch</b> (teardrop / saddle mark) of the bender. Bend to <b>${ca}°</b>. Go 1–2° past the line: the pipe springs back.`,
           `<b>Roll the conduit 180°</b> so the hump points down.`,
           `<b>Arrow on the ${t(r.last)} side mark</b>, bend to ${sa}°.`,
           `Turn the conduit end for end, <b>arrow on the ${t(r.first)} side mark</b>, bend to ${sa}°.`,
@@ -458,7 +463,7 @@
         const a = $("a").value;
         steps([
           `Make the four marks: ${m.map(t).join(", ")}.`,
-          `<b>Arrow on Mark 1</b>, bend to ${a}°.`,
+          `<b>Arrow on Mark 1</b>, bend to ${a}°. Go 1–2° past the line: the pipe springs back.`,
           `<b>Roll the conduit 180°</b>, <b>arrow on Mark 2</b>, bend to ${a}°. The first offset is done.`,
           `Turn the conduit end for end, <b>arrow on Mark 4</b>, bend to ${a}°.`,
           `<b>Roll it 180°</b>, <b>arrow on Mark 3</b>, bend to ${a}°.`,
@@ -472,7 +477,7 @@
       draw(3 * r.run, [[r.run, "Arrow", 1]], [[0, 0], [r.run, 0], [2 * r.run, h]], null, [2 * r.run, h, `Height ${t(h)}`, "h"]);
       steps([
         `Mark where the kick should start (for example, the distance out from the box).`,
-        `<b>Arrow on the mark</b>, hook toward the end. Bend to ${a}°.`,
+        `<b>Arrow on the mark</b>, hook toward the end you measured from. Bend to ${a}°. Go 1–2° past the line: the pipe springs back.`,
         `Check: the end is ${t(h)} off the surface, with ${t(r.travel)} of pipe in the slope.`,
       ]);
     } else if (bend === "roll") {

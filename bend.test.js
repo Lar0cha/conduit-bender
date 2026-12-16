@@ -47,6 +47,7 @@ near(parallelShift(2, 90), 2); near(parallelShift(2, 30), 0.536);
 const mb = multi([{ type: "s3", pos: 60, h: 2 }, { type: "offset", pos: 20, h: 6, a: 30 }]);
 near(mb[0].marks[0], 20); near(mb[0].marks[1], 32);
 near(mb[1].marks[1], saddle3(2, 61.5).center);
+near(mb[1].shrinkSoFar, 1.5 + 2 * 2 * 3 / 16); // whole saddle shrinks the run twice the to-center shrink
 assert.ok(Number.isNaN(parseLen("abc")) && Number.isNaN(parseLen("")) && Number.isNaN(parseLen("1/0")));
 near(parseLen("30 1/2"), 30.5); near(parseLen("3/4"), 0.75); near(parseLen("12.25"), 12.25);
 

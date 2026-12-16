@@ -79,7 +79,7 @@ function multi(bends) {
       marks = [b.pos + acc];
     } else {
       const s = saddle3(b.h, b.pos + acc);
-      marks = [s.first, s.center, s.last]; acc += s.shrink;
+      marks = [s.first, s.center, s.last]; acc += 2 * s.shrink; // table shrink is to the center; the far side shrinks as much again
     }
     return { ...b, marks, shrinkSoFar: acc };
   });
