@@ -654,8 +654,10 @@
   const ANGLES = Object.keys(OFFSET).sort((a, b) => a - b);
   $("tChart").innerHTML = rows(["Height", ...ANGLES.map(a => `${a}°`)],
     [1, 2, 3, 4, 5, 6, 8, 10, 12].map(h => [`${h}"`, ...ANGLES.map(a => tape(h * OFFSET[a][0], "in"))]));
-  $("tFrac").innerHTML = rows(["Inch", "Decimal", "mm"],
-    [...Array(15)].map((_, i) => [tape((i + 1) / 16, "in", 16), ((i + 1) / 16).toFixed(4), ((i + 1) / 16 * 25.4).toFixed(1)]));
+  // "Same as": the other ways a tape shows it, e.g. 1/4 = 2/8 = 4/16.
+  const same = n => [4, 8, 16].filter(d => (n * d) % 16 === 0 && tape(n / 16, "in", 16) !== `${n * d / 16}/${d}"`).map(d => `${n * d / 16}/${d}`).join(" · ") || "–";
+  $("tFrac").innerHTML = rows(["Inch", "Same as", "Decimal", "mm"],
+    [...Array(15)].map((_, i) => [tape((i + 1) / 16, "in", 16), same(i + 1), ((i + 1) / 16).toFixed(4), ((i + 1) / 16 * 25.4).toFixed(1)]));
   // OD from the conduit standards (EMT ANSI C80.3, rigid C80.1); radius from NEC Ch. 9 Table 2 (one-shot / full-shoe benders).
   const SIZES = [['1/2"', .706, .840, 4], ['3/4"', .922, 1.050, 4.5], ['1"', 1.163, 1.315, 5.75], ['1-1/4"', 1.510, 1.660, 7.25], ['1-1/2"', 1.740, 1.900, 8.25], ['2"', 2.197, 2.375, 9.5]];
   $("tSizes").innerHTML = rows(["Size", "EMT OD", "Rigid OD", "Min radius"], SIZES.map(([k, e, r, rad]) => [k, e.toFixed(3), r.toFixed(3), tape(rad, "in")]));
