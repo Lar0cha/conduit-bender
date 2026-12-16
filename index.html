@@ -54,6 +54,9 @@
   .tight td, .tight th { padding: 9px 3px; }
   .rules { margin: 0; padding-left: 20px; } .rules li { margin-bottom: 10px; }
   .rules span { display: block; font-size: 13px; color: var(--muted); }
+  .marks { list-style: none; padding: 0; } .marks li { padding-left: 38px; position: relative; }
+  .marks svg { position: absolute; left: 0; top: 0; width: 26px; height: 26px; fill: var(--accent); stroke: var(--accent); }
+  .marks svg text { stroke: none; }
   .note { margin: -4px 0 8px; font-size: 14px; color: var(--muted); }
   .top { max-width: 520px; margin: 12px auto 0; padding: 0 12px; }
   .top label { margin: 0; } .top select, #pick { background-color: var(--card); }
@@ -122,12 +125,26 @@
 <main id="tables" hidden>
 <label>Table <select id="pick">
   <option value="take">90° take-up</option><option value="offset">Offsets</option><option value="saddle">3-point saddle</option>
-  <option value="chart">Offset quick chart</option><option value="frac">Fraction to decimal</option>
+  <option value="marks">Bender marks</option><option value="chart">Offset quick chart</option><option value="frac">Fraction to decimal</option>
   <option value="fill">Wire fill: THHN in EMT</option><option value="code">Code reminders: EMT</option>
 </select></label>
 <section class="card" data-table="take"><h2>90° take-up</h2><p class="note">Subtract from the stub height.</p><table id="tTake"></table></section>
 <section class="card" data-table="offset"><h2>Offsets</h2><p class="note">Height × multiplier = distance between marks.</p><table id="tOffset"></table></section>
 <section class="card" data-table="saddle"><h2>3-point saddle</h2><p class="note">Shrink is added to the center mark. Distance is center to each side mark.</p><table id="tSaddle"></table></section>
+<section class="card" data-table="marks"><h2>Bender marks</h2><p class="note">The symbols cast or stamped on a hand bender, and when each one goes on your pencil mark.</p>
+  <ul class="rules marks">
+    <li><svg viewBox="0 0 24 24"><path d="M12 3l8 14H4z"/></svg><b>Arrow</b>: start of the bend.
+      <span>Use for 90° stub-ups (mark = stub height − take-up), offsets, kicks, the side bends of a 3-point saddle, and all four bends of a 4-point saddle. Hook toward the conduit end.</span></li>
+    <li><svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z"/></svg><b>Star</b>: back of the 90.
+      <span>Use for the second bend of a back-to-back 90: measure to the outside of the first 90, put the star on the mark, bender facing the other way. Also for a stub measured to the back of the bend.</span></li>
+    <li><svg viewBox="0 0 24 24"><path d="M12 2C9 8 6 11.5 6 15a6 6 0 0012 0c0-3.5-3-7-6-13z"/></svg><b>Teardrop / notch / rim mark</b>: center of a saddle.
+      <span>Use for the center bend of a 3-point saddle: center mark on the teardrop (or notch on the rim), bend to 45° (or 30°/60°).</span></li>
+    <li><svg viewBox="0 0 24 24"><path d="M3 21h18M3 21L19 5M3 21l13-11M3 21l17-6" fill="none" stroke-width="2"/></svg><b>Degree lines</b>: 10°, 22.5°, 30°, 45°, 60°.
+      <span>Stop bending when the conduit lines up with the line for your angle. Hold the handle steady and sight straight across.</span></li>
+    <li><svg viewBox="0 0 24 24"><text x="12" y="17" font-size="13" font-weight="700" text-anchor="middle">6"</text></svg><b>Take-up number</b>: stamped on the bender (e.g. 5", 6", 8").
+      <span>Subtract it from the stub height to get the arrow mark for a 90. Should match the 90° take-up table; if your bender says different, trust the bender.</span></li>
+  </ul>
+  <p class="note">Brands differ: some put the star where others put the teardrop. Check the instructions on your bender.</p></section>
 <section class="card" data-table="chart"><h2>Offset quick chart</h2><p class="note">Distance between marks for each offset height, by angle.</p><table id="tChart" class="tight"></table></section>
 <section class="card" data-table="frac"><h2>Fraction to decimal</h2><table id="tFrac"></table></section>
 <section class="card" data-table="fill"><h2>Wire fill: THHN in EMT</h2><p class="note">Max number of same-size wires (NEC Chapter 9, Annex C, Table C.1). Check against your code book edition.</p><table id="tFill" class="tight"></table></section>
