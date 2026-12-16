@@ -118,7 +118,7 @@
 <section class="card">
 <h2>Marks</h2>
 <output id="out"></output>
-<svg id="pic" viewBox="0 0 400 250" width="100%" role="img" aria-label="Drawing of the marks and the finished bend"></svg>
+<svg id="pic" viewBox="0 0 400 270" width="100%" role="img" aria-label="Drawing of the marks and the finished bend"></svg>
 </section>
 <div id="steps" class="card"></div>
 </main>
@@ -199,20 +199,32 @@
   // Top: straight conduit with marks. Bottom: bent shape, drawn to scale (true angles).
   // marks: [[position, label]], shape: [[x, height]], box: obstacle [x0, x1, height] or null.
   // dim: optional height arrow [x, height, label], drawn from the floor up.
+  // The view zooms to the bends (not the whole pipe); a ≈ break shows where the pipe goes on.
   function draw(len, marks, shape, box, dim) {
     const maxX = Math.max(len, ...shape.map(p => p[0])), maxY = Math.max(...shape.map(p => p[1]));
-    const s = Math.min(370 / maxX, 120 / maxY), X = x => 15 + x * s, Y = y => 228 - y * s;
-    const pipe = 'stroke="#888" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"';
+    const key = [...marks.map(m => m[0]), ...shape.slice(1, -1).map(p => p[0]), ...(box ? box.slice(0, 2) : []), ...(dim ? [dim[0]] : [])];
+    const lo = Math.min(...key), hi = Math.max(...key), pad = Math.max(0.2 * (hi - lo), 0.05 * maxX);
+    const x0 = Math.max(0, lo - pad);
+    // Height of the drawing follows the bend, so a low saddle doesn't leave a tall empty gap.
+    const s = Math.min(370 / (Math.min(maxX, hi + pad) - x0), 110 / maxY), x1 = Math.min(maxX, x0 + 370 / s), G = 150 + maxY * s, X = x => 15 + (x - x0) * s, Y = y => G - y * s;
+    $("pic").setAttribute("viewBox", `0 0 400 ${G + 14}`);
+    const pipe = 'stroke="#888" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none" clip-path="url(#cut)"';
+    const brk = y => (x0 > 0 ? `<path d="M6 ${y + 9}l5-18M12 ${y + 9}l5-18" stroke="#888" stroke-width="2"/>` : "")
+      + (x1 < maxX ? `<path d="M383 ${y + 9}l5-18M389 ${y + 9}l5-18" stroke="#888" stroke-width="2"/>` : "");
+    // Labels closer than ~80px go on a second, higher row so they never overlap.
+    let last = [-1e9, -1e9];
+    const rows = marks.map(([m]) => { const r = X(m) - last[0] >= 80 ? 0 : 1; last[r] = X(m); return r; });
     $("pic").innerHTML =
-      `<text x="15" y="16" font-size="15" fill="#555">Mark the straight conduit</text>
-       <line x1="15" y1="52" x2="${X(len)}" y2="52" ${pipe}/>
-       ${marks.map(([m, t, st]) => `<g ${st == null ? "" : `data-s="${st}"`}>
-         <line class="mk" x1="${X(m)}" y1="40" x2="${X(m)}" y2="64" stroke="#c76b00" stroke-width="2"/>
-         <line x1="${X(m)}" y1="20" x2="${X(m)}" y2="80" stroke="transparent" stroke-width="28"/>
-         <path class="arr" d="M${X(m)} 67l-7 12h14z"/>
-         <text x="${X(m)}" y="34" font-size="15" text-anchor="middle" font-weight="bold">${t}</text></g>`).join("")}
-       <text x="15" y="96" font-size="15" fill="#555">After bending</text>
-       <line x1="5" y1="${Y(0) + 4}" x2="395" y2="${Y(0) + 4}" stroke="#bbb" stroke-dasharray="4 4"/>
+      `<clipPath id="cut"><rect x="${x0 > 0 ? 18 : 0}" y="0" width="${(x1 < maxX ? 382 : 400) - (x0 > 0 ? 18 : 0)}" height="${G + 14}"/></clipPath>
+       <text x="15" y="16" font-size="15" fill="#555">Mark the straight conduit (measured from the end)</text>
+       <line x1="${X(0)}" y1="72" x2="${X(len)}" y2="72" ${pipe}/>${brk(72)}
+       ${marks.map(([m, t, st], i) => `<g ${st == null ? "" : `data-s="${st}"`}>
+         <line class="mk" x1="${X(m)}" y1="60" x2="${X(m)}" y2="84" stroke="#c76b00" stroke-width="2"/>
+         <line x1="${X(m)}" y1="28" x2="${X(m)}" y2="100" stroke="transparent" stroke-width="28"/>
+         <path class="arr" d="M${X(m)} 87l-7 12h14z"/>
+         <text x="${X(m)}" y="${rows[i] ? 34 : 53}" font-size="15" text-anchor="middle" font-weight="bold">${t}</text></g>`).join("")}
+       <text x="15" y="122" font-size="15" fill="#555">After bending</text>
+       <line x1="5" y1="${Y(0) + 4}" x2="395" y2="${Y(0) + 4}" stroke="#bbb" stroke-dasharray="4 4"/>${brk(Y(0))}
        ${box ? `<rect x="${X(box[0])}" y="${Y(box[2]) + 2}" width="${(box[1] - box[0]) * s}" height="${box[2] * s + 2}" fill="#f2b8a2" stroke="#b5532c"/>` : ""}
        <polyline points="${shape.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")}" ${pipe}/>
        ${dim ? `<path d="M${X(dim[0]) - 5} ${Y(0)}h10M${X(dim[0])} ${Y(0)}V${Y(dim[1])}M${X(dim[0]) - 5} ${Y(dim[1])}h10" stroke="#1a5fb4" stroke-width="1.5"/>
