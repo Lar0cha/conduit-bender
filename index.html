@@ -301,6 +301,7 @@
     const scr = poly => poly.map(([p, h]) => [X(h), Y(p)]);
     // Rounded bends: cut each corner back by r·tan(turn/2) and curve through it. r = bender radius for the picked size.
     const r = (SIZES.find(z => $("size").value.startsWith(z[0])) || [0, 0, 0, 5])[3] * (u === "mm" ? 25.4 : 1) * s;
+    const apex = []; // [y, x] of the pipe centre-line at each rounded bend, so the obstacle can sit under it
     function bent(poly, labels) {
       const q = scr(poly); let d = `M${q[0]}`; const arcs = [], angs = [];
       for (let i = 1; i < q.length - 1; i++) {
@@ -315,6 +316,7 @@
         const k = Math.min(r * Math.tan(scrTurn / 2), la / 2, lb / 2);
         const A = [v[0] + ua[0] / la * k, v[1] + ua[1] / la * k], C = [v[0] + ub[0] / lb * k, v[1] + ub[1] / lb * k];
         d += ` L${A} Q${v} ${C}`; arcs.push(`M${A} Q${v} ${C}`);
+        if (labels) apex.push([v[1], (A[0] + 2 * v[0] + C[0]) / 4]);
         // Angle label on the outside of the bend.
         const ox = -(ua[0] / la + ub[0] / lb), oy = -(ua[1] / la + ub[1] / lb), on = Math.hypot(ox, oy) || 1;
         let lx = v[0] + ox / on * 20, lyy = v[1] + oy / on * 20 + 5;
@@ -332,6 +334,7 @@
     marks.map((m, i) => i).sort((i, j) => marks[i][0] - marks[j][0]).forEach(i => { ly[i] = Math.max(Y(marks[i][0]) + 5, lastY + 17); lastY = ly[i]; });
     const corners = scr(shape.slice(1, -1)).filter(([, y]) => y >= T && y <= Y(p1));
     const lead = y => corners.length ? corners.reduce((b, c) => (Math.abs(c[1] - y) < Math.abs(b[1] - y) ? c : b)) : null;
+    const mainTube = bent(shape, true);
     $("pic").innerHTML =
       `<clipPath id="cut"><rect x="0" y="${T - (p0 > 0 ? 6 : 30)}" width="400" height="${Y(p1) - T + (p0 > 0 ? 6 : 30) + (p1 < maxP ? 0 : 30)}"/></clipPath>
        <text x="${BAR}" y="18" font-size="13" text-anchor="middle" fill="#555">Straight</text>
@@ -340,10 +343,11 @@
        ${p0 > 0 ? brk(BAR, T - 8) + brk(B, T - 8) : ""}${p1 < maxP ? brk(BAR, Y(p1)) + brk(B, Y(p1)) : ""}
        <line x1="${B - 8}" y1="${T - 6}" x2="${B - 8}" y2="${Y(p1)}" class="floor" stroke-dasharray="4 4"/>
        ${!box ? "" : box[4] === "round"
-         ? `<ellipse data-dragx="${box[3]}" cx="${B - 8 + box[2] * sh / 2}" cy="${Y((box[0] + box[1]) / 2)}" rx="${box[2] * sh / 2}" ry="${(box[1] - box[0]) * s / 2}" class="obs"/>`
+         ? (() => { const cy = Y((box[0] + box[1]) / 2), top = apex.reduce((b, a) => Math.abs(a[0] - cy) < Math.abs(b[0] - cy) ? a : b, [cy, X(box[2])])[1] - 7, rx = box[2] * sh / 2;
+             return `<ellipse data-dragx="${box[3]}" cx="${top - rx}" cy="${cy}" rx="${rx}" ry="${(box[1] - box[0]) * s / 2}" class="obs"/>`; })()
          : `<rect data-dragx="${box[3] || ""}" x="${B - 8}" y="${Y(box[0])}" width="${box[2] * sh}" height="${(box[1] - box[0]) * s}" class="obs"/>`}
        <path d="${straight}" class="tube-o" clip-path="url(#cut)"/><path d="${straight}" class="tube-i" clip-path="url(#cut)"/>
-       ${more.map(pp => bent(pp, false)).join("")}${bent(shape, true)}
+       ${more.map(pp => bent(pp, false)).join("")}${mainTube}
        ${marks.map(([m, t, st, kind], i) => { const y = Y(m), v = lead(y); return `<g ${st == null ? "" : `data-s="${st}"`}>
          ${v ? `<line class="lead" x1="${BAR + 10}" y1="${y}" x2="${v[0]}" y2="${v[1]}" stroke-dasharray="2 4"/>` : ""}
          <line class="mk" x1="${BAR - 11}" y1="${y}" x2="${BAR + 11}" y2="${y}" stroke-width="2.5"/>
