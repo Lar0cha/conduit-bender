@@ -145,11 +145,16 @@
 <div id="steps" class="card"></div>
 </main>
 <main id="tables" hidden>
-<label>Table <select id="pick">
+<label hidden>Table <select id="pick">
   <option value="take">90° take-up</option><option value="offset">Offsets</option><option value="saddle">3-point saddle</option>
   <option value="marks">Bender marks</option><option value="chart">Offset quick chart</option><option value="frac">Fraction to decimal</option>
   <option value="fill">Wire fill: THHN in EMT</option><option value="code">Code reminders: EMT</option>
 </select></label>
+<div class="chips" data-target="pick" role="group" aria-label="Table">
+  <button data-v="take">90° take-up</button><button data-v="offset">Offsets</button><button data-v="saddle">3-pt saddle</button>
+  <button data-v="marks">Bender marks</button><button data-v="chart">Offset chart</button><button data-v="frac">Fractions</button>
+  <button data-v="fill">Wire fill</button><button data-v="code">Code</button>
+</div>
 <section class="card" data-table="take"><h2>90° take-up</h2><p class="note">Subtract from the stub height.</p><table id="tTake"></table></section>
 <section class="card" data-table="offset"><h2>Offsets</h2><p class="note">Height × multiplier = distance between marks.</p><table id="tOffset"></table></section>
 <section class="card" data-table="saddle"><h2>3-point saddle</h2><p class="note">Shrink is added to the center mark. Distance is center to each side mark.</p><table id="tSaddle"></table></section>
@@ -528,7 +533,7 @@
   // Button rows (bend, angle) drive a hidden select.
   document.querySelectorAll(".chips[data-target]").forEach(c => c.addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
-    e.preventDefault(); $(c.dataset.target).value = b.dataset.v; $(c.dataset.target).dispatchEvent(new Event("input"));
+    e.preventDefault(); $(c.dataset.target).value = b.dataset.v; ["input", "change"].forEach(t => $(c.dataset.target).dispatchEvent(new Event(t)));
   }));
   // Steps and drawing marks are linked by data-s: tap either to highlight both (arrow under the mark).
   const focusStep = i => document.querySelectorAll("#steps li, #pic [data-s]").forEach(el => el.classList.toggle("on", el.dataset.s === i));
@@ -603,6 +608,7 @@
   document.addEventListener("visibilitychange", wake);
   // Show the picked table; highlight the chosen conduit size in the take-up and fill tables.
   function showTables() {
+    document.querySelectorAll('[data-target="pick"] button').forEach(b => b.setAttribute("aria-pressed", b.dataset.v === $("pick").value));
     document.querySelectorAll("[data-table]").forEach(el => el.hidden = el.dataset.table !== $("pick").value);
     const size = $("size").value, emt = size.replace(" EMT", "");
     document.querySelectorAll("#tTake tr, #tFill tr").forEach(tr => {
