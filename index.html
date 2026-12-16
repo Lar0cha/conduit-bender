@@ -281,7 +281,7 @@
   // dim: height measure [position, height, "Label value", dragField]; notes: more callouts [label, value, [position, height or null = on the straight conduit]].
   // The view zooms to the bends (not the whole pipe); a ≈ break shows where the pipe goes on.
   let view = { run: 1, h: 1 };
-  function draw(len, all, shape, box, dim, more = [], notes = []) {
+  function draw(len, all, shape, box, dim, more = [], notes = [], names = []) {
     const marks = all.filter(m => m[3] !== "roll"), rolls = all.filter(m => m[3] === "roll"), u = $("unit").value;
     const pts = [shape, ...more].flat(), maxP = Math.max(len, ...pts.map(p => p[0])), maxH = Math.max(...pts.map(p => p[1]));
     const key = [...marks.map(m => m[0]), ...shape.slice(1, -1).map(p => p[0]), ...(box ? box.slice(0, 2) : []), ...(dim ? [dim[0]] : [])];
@@ -335,7 +335,7 @@
     $("pic").innerHTML =
       `<clipPath id="cut"><rect x="0" y="${T - (p0 > 0 ? 6 : 30)}" width="400" height="${Y(p1) - T + (p0 > 0 ? 6 : 30) + (p1 < maxP ? 0 : 30)}"/></clipPath>
        <text x="${BAR}" y="18" font-size="13" text-anchor="middle" fill="#555">Straight</text>
-       <text x="${B + 20}" y="18" font-size="13" fill="#555">After bending</text>
+       <text x="${B + 20}" y="18" font-size="13" fill="#555">After bending${names.length ? " (pipe #)" : ""}</text>
        ${p0 > 0 ? `<text x="${BAR}" y="34" font-size="11" text-anchor="middle" fill="#555">↑ end</text>` : ""}
        ${p0 > 0 ? brk(BAR, T - 8) + brk(B, T - 8) : ""}${p1 < maxP ? brk(BAR, Y(p1)) + brk(B, Y(p1)) : ""}
        <line x1="${B - 8}" y1="${T - 6}" x2="${B - 8}" y2="${Y(p1)}" class="floor" stroke-dasharray="4 4"/>
@@ -351,8 +351,9 @@
          <g class="bender"><path class="shoe" d="M${BAR + 8} ${y - 13}a13 13 0 0 1 0 26z"/><path class="hook" d="M${BAR + 11} ${y - 15}H${BAR - 11}v7" fill="none"/>
            <svg x="${BAR + 8}" y="${y - 5}" width="10" height="10" viewBox="0 0 24 24">${ICON[kind || "arrow"]}</svg></g>
          <text x="${BAR - 15}" y="${ly[i]}" font-size="14" text-anchor="end" font-weight="bold">${t}</text></g>`; }).join("")}
-       ${dim ? `<path d="M${B - 8} ${Y(dim[0])}H${X(dim[1])}M${B - 8} ${Y(dim[0]) - 5}v10M${X(dim[1])} ${Y(dim[0]) - 5}v10" class="dim" stroke-width="1.5"/>
+       ${dim ? `<path d="M${dim[4] ? X(dim[4]) : B - 8} ${Y(dim[0])}H${X(dim[1])}M${dim[4] ? X(dim[4]) : B - 8} ${Y(dim[0]) - 5}v10M${X(dim[1])} ${Y(dim[0]) - 5}v10" class="dim" stroke-width="1.5"/>
          ${dim[3] ? `<circle class="handle" data-drag="${dim[3]}" cx="${X(dim[1])}" cy="${Y(dim[0])}" r="9"/><circle data-drag="${dim[3]}" cx="${X(dim[1])}" cy="${Y(dim[0])}" r="24" fill="transparent"/>` : ""}` : ""}
+       ${[shape, ...more].map((pp, i) => names[i] ? `<text x="${X(pp[0][1])}" y="${T - 10}" font-size="13" font-weight="bold" text-anchor="middle">${names[i]}</text>` : "").join("")}
        ${calls.map(c => `<line class="call" x1="286" y1="${c.y + 14}" x2="${c.ax}" y2="${c.ay}" stroke-dasharray="1 3"/><circle class="calldot" cx="${c.ax}" cy="${c.ay}" r="3"/>
          <text x="292" y="${c.y + 9}" font-size="12" fill="#555">${c.l}</text><text x="292" y="${c.y + 31}" font-size="20" font-weight="bold">${c.v}</text>`).join("")}
        ${rolls.map(([, , st]) => `<g data-s="${st}"><g class="rollb"><rect x="140" y="${H - 30}" width="120" height="24" rx="12"/>
@@ -575,8 +576,9 @@
       // Every pipe, stacked sp apart: pipe 1 (inside of the first bend) on top, each next one bends sh later.
       const sp = num("sp"), endX = pn[1] * 1.3 - r.shrink;
       const pipeShape = k => { const y = (n - 1 - k) * sp, x = m1 + k * sh; return [[0, y], [x, y], [x + run, y + h], [endX, y + h]]; };
-      draw(pn[1] * 1.3, [[p1[0], "P1", 0], [p1[1], "P1", 0], [pn[0], `P${n}`, 1], [pn[1], `P${n}`, 1]],
-        pipeShape(0), null, [m1 + (n - 1) * sh + 2 * run, h, `Height ${t(h)}`, "h"], [...Array(n - 1)].map((_, k) => pipeShape(k + 1)), [["Shift per pipe", t(sh), [m1, (n - 1) * sp]]]);
+      draw(pn[1] * 1.3, pipes.flatMap(([p, q], k) => [[p, `P${k + 1}`, k ? 1 : 0], [q, `P${k + 1}`, k ? 1 : 0]]),
+        pipeShape(0), null, [m1 + (n - 1) * sh + 2 * run, (n - 1) * sp + h, `Height ${t(h)}`, "h", (n - 1) * sp], [...Array(n - 1)].map((_, k) => pipeShape(k + 1)),
+        [["Shift per pipe", t(sh), [m1, (n - 1) * sp]]], pipes.map((_, k) => `${k + 1}`));
       steps([
         `Start with <b>pipe 1, the one on the inside of the first bend</b>. Bend a normal offset: arrow on ${t(p1[0])}, ${a}°, roll 180°, arrow on ${t(p1[1])}, ${a}°.`,
         `For each next pipe outward, move both marks <b>${t(sh)} farther from the end</b> (pipe ${n}: ${t(pn[0])} and ${t(pn[1])}).`,
