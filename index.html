@@ -97,7 +97,10 @@
   #steps li.done { text-decoration: line-through; color: var(--muted); }
   #steps li.done::marker { content: "✓  "; }
   #pic [data-drag], #pic [data-dragx] { touch-action: none; cursor: grab; } #pic .handle { fill: var(--link); stroke: var(--card); stroke-width: 3; }
-  #pic [data-s] { cursor: pointer; } #pic .arr { display: none; fill: var(--accent); }
+  #pic [data-s] { cursor: pointer; } #pic .bender, #pic .rollb { display: none; } #pic .on .bender, #pic .on .rollb { display: inline; }
+  #pic .shoe { fill: var(--muted); opacity: .45; } #pic .hook { stroke: var(--text); stroke-width: 3; } #pic .bender svg path { fill: var(--accent); }
+  #pic .rollb rect { fill: var(--accent); } #pic .rollb text { fill: #1a1206; }
+  #pic .lead { stroke: var(--floor); stroke-width: 1; } #pic .on .lead { stroke: var(--accent); stroke-width: 1.5; } #pic .arr { display: none; fill: var(--accent); }
   #pic .on .arr { display: block; } #pic .on .mk { stroke: var(--accent); stroke-width: 4; }
 </style>
 </head>
@@ -161,11 +164,14 @@
   <option value="take">90° take-up</option><option value="offset">Offsets</option><option value="saddle">3-point saddle</option>
   <option value="marks">Bender marks</option><option value="chart">Offset quick chart</option><option value="frac">Fraction to decimal</option>
   <option value="fill">Wire fill: THHN in EMT</option><option value="code">Code reminders: EMT</option>
+  <option value="sizes">Sizes</option><option value="box">Box fill</option><option value="vd">Voltage drop</option><option value="cost">Cost</option><option value="safety">Safety</option>
 </select></label>
 <div class="chips" data-target="pick" role="group" aria-label="Table">
   <button data-v="take">90° take-up</button><button data-v="offset">Offsets</button><button data-v="saddle">3-pt saddle</button>
   <button data-v="marks">Bender marks</button><button data-v="chart">Offset chart</button><button data-v="frac">Fractions</button>
-  <button data-v="fill">Wire fill</button><button data-v="code">Code</button>
+  <button data-v="fill">Wire fill</button><button data-v="code">Code</button><button data-v="sizes">Sizes &amp; radius</button>
+  <button data-v="box">Box fill</button><button data-v="vd">Voltage drop</button><button data-v="cost">Sticks &amp; cost</button>
+  <button data-v="safety">Safety</button>
 </div>
 <section class="card" data-table="take"><h2>90° take-up</h2><p class="note">Subtract from the stub height.</p><table id="tTake"></table></section>
 <section class="card" data-table="offset"><h2>Offsets</h2><p class="note">Height × multiplier = distance between marks.</p><table id="tOffset"></table></section>
@@ -184,6 +190,33 @@
       <span>Subtract it from the stub height to get the arrow mark for a 90. Should match the 90° take-up table; if your bender says different, trust the bender.</span></li>
   </ul>
   <p class="note">Brands differ: some put the star where others put the teardrop. Check the instructions on your bender.</p></section>
+<section class="card" data-table="sizes"><h2>Sizes &amp; bend radius</h2><p class="note">Outside diameter (inches) and the smallest radius a one-shot / full-shoe bender may make (NEC Ch. 9, Table 2).</p><table id="tSizes" class="tight"></table></section>
+<section class="card" data-table="box"><h2>Box fill</h2><p class="note">Volume each conductor counts for (NEC 314.16(B)). Add them up and compare with the cubic inches stamped in the box.</p><table id="tBox"></table>
+  <ul class="rules">
+    <li>Each wire that enters and ends or splices in the box: <b>1</b> of its size.</li>
+    <li>All equipment grounds together: <b>1</b> of the largest ground.</li>
+    <li>All internal cable clamps together: <b>1</b> of the largest wire.</li>
+    <li>Each device yoke (switch, receptacle): <b>2</b> of the largest wire on it.</li>
+    <li>Each fixture stud or hickey: <b>1</b> of the largest wire.</li>
+    <li>Wire that passes through without a splice: <b>1</b>.</li>
+  </ul></section>
+<section class="card" data-table="vd"><h2>Voltage drop</h2><p class="note">VD = (2 or √3) × K × amps × one-way feet ÷ circular mils. K = 12.9 copper, 21.2 aluminum.</p>
+  <div class="row"><label>Wire <select id="vdW"></select></label><label>Metal <select id="vdM"><option value="cu">Copper</option><option value="al">Aluminum</option></select></label></div>
+  <div class="row"><label>Phase <select id="vdP"><option value="1">Single</option><option value="3">Three</option></select></label><label>Volts <input id="vdV" inputmode="decimal" value="120"></label></div>
+  <div class="row"><label>Amps <input id="vdA" inputmode="decimal" value="16"></label><label>One-way feet <input id="vdL" inputmode="decimal" value="100"></label></div>
+  <output id="vdOut"></output></section>
+<section class="card" data-table="cost"><h2>Sticks &amp; cost</h2><p class="note">EMT comes in 10 ft sticks. Add extra for bends and waste.</p>
+  <div class="row"><label>Run length (ft) <input id="cLen" inputmode="decimal" value="85"></label><label>Price per stick ($) <input id="cPrice" inputmode="decimal" value=""></label></div>
+  <output id="cOut"></output></section>
+<section class="card" data-table="safety"><h2>Safety</h2>
+  <ul class="rules">
+    <li>Wear <b>gloves</b>: cut EMT edges are sharp.</li>
+    <li><b>Ream</b> every cut before bending and pulling wire.</li>
+    <li>Solid footing and <b>heavy foot pressure on the heel</b> of the bender; keep your back straight.</li>
+    <li>No cheater bars on a hand bender: use the right size bender.</li>
+    <li>Watch the swing of long sticks around people, lights and live equipment.</li>
+    <li>Never bend or cut near energized boxes. Lock out and test before working in them.</li>
+  </ul></section>
 <section class="card" data-table="chart"><h2>Offset quick chart</h2><p class="note">Distance between marks for each offset height, by angle.</p><table id="tChart" class="tight"></table></section>
 <section class="card" data-table="frac"><h2>Fraction to decimal</h2><table id="tFrac"></table></section>
 <section class="card" data-table="fill"><h2>Wire fill: THHN in EMT</h2><p class="note">Max number of same-size wires (NEC Chapter 9, Annex C, Table C.1). Check against your code book edition.</p><table id="tFill" class="tight"></table></section>
@@ -195,6 +228,7 @@
     <li>Bends must not crush or kink the pipe; keep the bender's radius. <span>NEC 358.24</span></li>
     <li>Fill: max <b>40%</b> for 3 or more wires, 31% for 2, 53% for 1. <span>NEC Ch. 9, Table 1</span></li>
     <li>Use raintight fittings in wet locations. <span>NEC 358.42</span></li>
+    <li>Nipples 24 in or shorter may be filled to <b>60%</b>. <span>NEC Ch. 9, Note 4</span></li>
   </ul>
   <p class="note">Quick reminders only. Your local code and inspector have the final word.</p></section>
 </main>
@@ -236,12 +270,14 @@
   });
   const tan = deg => Math.tan(deg * Math.PI / 180);
   // Top: straight conduit with marks. Bottom: bent shape, drawn to scale (true angles).
-  // marks: [[position, label]], shape: [[x, height]], box: obstacle [x0, x1, height] or null.
+  // marks: [[position, label, step, kind]], kind = arrow (default) | star | notch, or "roll" for a Roll 180° badge on that step.
+  // shape: [[x, height]], more: extra pipes (parallel offsets), box: obstacle [x0, x1, height] or null.
   // dim: optional height arrow [x, height, label], drawn from the floor up.
   // The view zooms to the bends (not the whole pipe); a ≈ break shows where the pipe goes on.
   let view = { x: 1, y: 1 };
-  function draw(len, marks, shape, box, dim) {
-    const maxX = Math.max(len, ...shape.map(p => p[0])), maxY = Math.max(...shape.map(p => p[1]));
+  function draw(len, all, shape, box, dim, more = []) {
+    const marks = all.filter(m => m[3] !== "roll"), rolls = all.filter(m => m[3] === "roll");
+    const pts = [shape, ...more].flat(), maxX = Math.max(len, ...pts.map(p => p[0])), maxY = Math.max(...pts.map(p => p[1]));
     const key = [...marks.map(m => m[0]), ...shape.slice(1, -1).map(p => p[0]), ...(box ? box.slice(0, 2) : []), ...(dim ? [dim[0]] : [])];
     const lo = Math.min(...key), hi = Math.max(...key), pad = Math.max(0.2 * (hi - lo), 0.05 * maxX);
     const x0 = Math.max(0, lo - pad);
@@ -263,6 +299,9 @@
     const sorted = marks.map(m => m[0]).sort((p, q) => p - q), u = $("unit").value;
     const gaps = sorted.slice(1).map((m, i) => (X(m) - X(sorted[i]) > 58
       ? `<text class="gap" x="${(X(m) + X(sorted[i])) / 2}" y="131" font-size="13" text-anchor="middle">↔ ${tape(m - sorted[i], u)}</text>` : "")).join("");
+    // Dashed line from each mark down to the bend it makes (nearest bend corner): shows why marks and bends don't line up (shrink).
+    const corners = shape.slice(1, -1).filter(([x]) => x >= x0 && x <= x1);
+    const lead = m => corners.length ? corners.reduce((b, c) => (Math.abs(c[0] - m) < Math.abs(b[0] - m) ? c : b)) : null;
     // Bent parts in orange with their true angle (the drawing is to scale, so atan of the slope).
     const segs = shape.slice(1).map((p, i) => {
       const q = shape[i], dy = Math.abs(p[1] - q[1]), dx = Math.abs(p[0] - q[0]);
@@ -277,17 +316,22 @@
       `<clipPath id="cut"><rect x="${x0 > 0 ? 18 : 0}" y="0" width="${(x1 < maxX ? 382 : 400) - (x0 > 0 ? 18 : 0)}" height="${G + 14}"/></clipPath>
        <text x="15" y="16" font-size="15" fill="#555">Mark the straight conduit (measured from the end)</text>
        <line x1="${X(0)}" y1="87" x2="${X(len)}" y2="87" ${pipe}/>${brk(87)}
-       ${marks.map(([m, t, st], i) => `<g ${st == null ? "" : `data-s="${st}"`}>
+       ${marks.map(([m, t, st, kind], i) => { const v = lead(m); return `<g ${st == null ? "" : `data-s="${st}"`}>
+         ${v ? `<line class="lead" x1="${X(m)}" y1="99" x2="${X(v[0])}" y2="${Y(v[1])}" stroke-dasharray="2 4"/>` : ""}
          <line class="mk" x1="${X(m)}" y1="75" x2="${X(m)}" y2="99" stroke="#c76b00" stroke-width="2"/>
          <line x1="${X(m)}" y1="28" x2="${X(m)}" y2="115" stroke="transparent" stroke-width="28"/>
-         <path class="arr" d="M${X(m)} 102l-7 12h14z"/>
-         <text x="${X(m)}" y="${[70, 54, 38][rows[i]]}" font-size="15" text-anchor="middle" font-weight="bold">${t}</text></g>`).join("")}
+         <g class="bender"><path class="shoe" d="M${X(m) - 16} 90a16 16 0 0 0 32 0z"/><path class="hook" d="M${X(m) - 17} 97V79h9" fill="none"/>
+           <svg x="${X(m) - 7}" y="91" width="14" height="14" viewBox="0 0 24 24">${ICON[kind || "arrow"]}</svg></g>
+         <text x="${X(m)}" y="${[70, 54, 38][rows[i]]}" font-size="15" text-anchor="middle" font-weight="bold">${t}</text></g>`; }).join("")}
+       ${rolls.map(([, , st]) => `<g data-s="${st}"><g class="rollb"><rect x="140" y="138" width="120" height="24" rx="12"/>
+         <text x="200" y="155" font-size="14" font-weight="bold" text-anchor="middle">↻ Roll 180°</text></g></g>`).join("")}
+       ${x0 > 0 ? `<text class="gap" x="22" y="108" font-size="12">← end</text>` : ""}
        ${gaps}<text x="15" y="159" font-size="15" fill="#555">After bending</text>
        <line x1="5" y1="${Y(0) + 4}" x2="395" y2="${Y(0) + 4}" class="floor" stroke="#bbb" stroke-dasharray="4 4"/>${brk(Y(0))}
        ${!box ? "" : box[4] === "round"
          ? `<ellipse data-dragx="${box[3]}" cx="${X((box[0] + box[1]) / 2)}" cy="${Y(box[2] / 2) + 2}" rx="${box[2] * s / 2}" ry="${box[2] * sy / 2}" class="obs" fill="#f2b8a2" stroke="#b5532c"/>`
          : `<rect data-dragx="${box[3] || ""}" x="${X(box[0])}" y="${Y(box[2]) + 2}" width="${(box[1] - box[0]) * s}" height="${box[2] * sy + 2}" class="obs" fill="#f2b8a2" stroke="#b5532c"/>`}
-       <polyline points="${shape.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")}" ${pipe}/>${segs}
+       ${[...more, shape].map(sh => `<polyline points="${sh.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")}" ${pipe}/>`).join("")}${segs}
        ${dim ? `<path d="M${X(dim[0]) - 5} ${Y(0)}h10M${X(dim[0])} ${Y(0)}V${Y(dim[1])}M${X(dim[0]) - 5} ${Y(dim[1])}h10" class="dim" stroke="#1a5fb4" stroke-width="1.5"/>
          ${dim[4] === "top" // label above the dot (saddle peak), where there's free space
            ? `<text x="${X(dim[0])}" y="${Y(dim[1]) - 16}" font-size="15" text-anchor="middle" fill="#1a5fb4">${dim[2]}</text>`
@@ -384,7 +428,7 @@
       $("out").innerHTML = `Marks apart: ${f(r.distance)}<br>Shrink: ${f(r.shrink)}`;
       // No fixed start for an offset, so the drawing puts the first mark one spacing in.
       const d = r.distance;
-      draw(3 * d, [[d, "Mark 1", 1], [2 * d, "Mark 2", 3]], [[0, 0], [d, 0], [d + run, h], [2 * d + run, h]], null, [1.5 * d + run, h, `Height ${t(h)}`, "h"]);
+      draw(3 * d, [[d, "Mark 1", 1], [2 * d, "Mark 2", 3], [0, "", 2, "roll"]], [[0, 0], [d, 0], [d + run, h], [2 * d + run, h]], null, [1.5 * d + run, h, `Height ${t(h)}`, "h"]);
       const a = $("a").value;
       steps([
         `Make Mark 1 where the offset should start. Make Mark 2 ${t(d)} past it.`,
@@ -412,7 +456,7 @@
       const L = num("len"), lead = L / 4;
       r = backToBack(L);
       $("out").innerHTML = `Mark from back of first 90: ${f(r.mark)}<br>Star on the mark, bender facing the other way.`;
-      draw(L + 2 * lead, [[lead, "1st 90", 0], [lead + L, t(L), 2]], [[lead, lead], [lead, 0], [lead + L, 0], [lead + L, lead]], null);
+      draw(L + 2 * lead, [[lead, "1st 90", 0], [lead + L, t(L), 2, "star"]], [[lead, lead], [lead, 0], [lead + L, 0], [lead + L, lead]], null);
       steps([
         `Bend the first 90 (use 90° stub-up).`,
         `From the <b>back</b> (outside) of the first 90, measure ${t(L)} along the pipe and mark it.`,
@@ -434,7 +478,7 @@
       if (r.first > 0) {
         const run = r.height / tan(sa), d = num("d3"), h = num("h"), len3 = num("len3");
         // Peak sits right over the obstacle: a round pipe (length 0) or a box.
-        draw(r.last * 1.15, [[r.first, t(r.first), 4], [r.center, t(r.center), 1], [r.last, t(r.last), 3]],
+        draw(r.last * 1.15, [[r.first, t(r.first), 4], [r.center, t(r.center), 1, "notch"], [r.last, t(r.last), 3], [0, "", 2, "roll"]],
           [[0, 0], [d - run, 0], [d, r.height], [d + run, 0], [r.last * 1.15 - 2 * r.shrink, 0]],
           len3 > 0 ? [d - len3 / 2, d + len3 / 2, h, "d3"] : [d - h / 2, d + h / 2, h, "d3", "round"],
           [d, h, `Height ${t(h)}`, "h", "top"]);
@@ -456,7 +500,7 @@
         ? r.marks.map((m, i) => `Mark ${i + 1}: ${f(m)}`).join("<br>") + `<br>All at ${$("a").value}°. Shrink: ${f(r.shrink)}`
         : "Obstacle is too close to the conduit end for this height.";
       const m = r.marks, end = m[3] * 1.15;
-      if (m[0] > 0) draw(end, m.map((x, i) => [x, String(i + 1), [1, 2, 4, 3][i]]),
+      if (m[0] > 0) draw(end, [...m.map((x, i) => [x, String(i + 1), [1, 2, 4, 3][i]]), [0, "", 2, "roll"], [0, "", 4, "roll"]],
         [[0, 0], [m[0], 0], [m[0] + run, h], [m[0] + run + w, h], [m[0] + 2 * run + w, 0], [end - r.shrink, 0]],
         [d, d + w, h, "d4"], [d + w * 0.12, h, `Height ${t(h)}`, "h"]);
       if (m[0] > 0) {
@@ -485,7 +529,7 @@
       r = rollingOffset(rise, side, num("a"));
       const d = r.distance, run = r.trueH / tan(num("a")), turn = Math.round(r.roll);
       $("out").innerHTML = `True offset: ${f(r.trueH)}<br>Marks apart: ${f(d)}<br>Shrink: ${f(r.shrink)}<br>Turn the conduit <b>${turn}°</b> off vertical`;
-      draw(3 * d, [[d, "Mark 1", 1], [2 * d, "Mark 2", 3]], [[0, 0], [d, 0], [d + run, r.trueH], [2 * d + run, r.trueH]], null,
+      draw(3 * d, [[d, "Mark 1", 1], [2 * d, "Mark 2", 3], [0, "", 2, "roll"]], [[0, 0], [d, 0], [d + run, r.trueH], [2 * d + run, r.trueH]], null,
         [1.5 * d + run, r.trueH, `True ${t(r.trueH)}`]);
       steps([
         `True offset = √(rise² + roll²) = ${t(r.trueH)}. Make Mark 1 where it starts and Mark 2 ${t(d)} past it.`,
@@ -502,8 +546,11 @@
       $("out").innerHTML = pipes.map(([p, q], k) => `Pipe ${k + 1}: ${f(p)} and ${f(q)}`).join("<br>")
         + `<br>Each next pipe: marks move ${f(sh)}<br>Shrink: ${f(r.shrink)}`;
       const [p1, pn] = [pipes[0], pipes[n - 1]];
+      // Every pipe, stacked sp apart: pipe 1 (inside of the first bend) on top, each next one bends sh later.
+      const sp = num("sp"), endX = pn[1] * 1.3 - r.shrink;
+      const pipeShape = k => { const y = (n - 1 - k) * sp, x = m1 + k * sh; return [[0, y], [x, y], [x + run, y + h], [endX, y + h]]; };
       draw(pn[1] * 1.3, [[p1[0], "P1", 0], [p1[1], "P1", 0], [pn[0], `P${n}`, 1], [pn[1], `P${n}`, 1]],
-        [[0, 0], [m1, 0], [m1 + run, h], [pn[1] * 1.3 - r.shrink, h]], null, [m1 + 2 * run, h, `Height ${t(h)}`, "h"]);
+        pipeShape(0), null, [m1 + (n - 1) * sh + 2 * run, h, `Height ${t(h)}`, "h"], [...Array(n - 1)].map((_, k) => pipeShape(k + 1)));
       steps([
         `Start with <b>pipe 1, the one on the inside of the first bend</b>. Bend a normal offset: arrow on ${t(p1[0])}, ${a}°, roll 180°, arrow on ${t(p1[1])}, ${a}°.`,
         `For each next pipe outward, move both marks <b>${t(sh)} farther from the end</b> (pipe ${n}: ${t(pn[0])} and ${t(pn[1])}).`,
@@ -524,7 +571,7 @@
       });
       const end = Math.max(...all) * 1.15;
       if (res[res.length - 1].type !== "kick") shape.push([end, y]);
-      draw(end, res.flatMap((b, i) => b.marks.map(m => [m, t(m), i + 1])), shape, null, null);
+      draw(end, res.flatMap((b, i) => b.marks.map((m, j) => [m, t(m), i + 1, b.type === "s3" && j === 1 ? "notch" : "arrow"])), shape, null, null);
       steps([`Make every mark first, all measured from the same end: ${all.map(t).join(", ")}.`,
         ...res.map(b => {
           const [m1, m2, m3] = b.marks.map(t);
@@ -609,6 +656,33 @@
     [1, 2, 3, 4, 5, 6, 8, 10, 12].map(h => [`${h}"`, ...ANGLES.map(a => tape(h * OFFSET[a][0], "in"))]));
   $("tFrac").innerHTML = rows(["Inch", "Decimal", "mm"],
     [...Array(15)].map((_, i) => [tape((i + 1) / 16, "in", 16), ((i + 1) / 16).toFixed(4), ((i + 1) / 16 * 25.4).toFixed(1)]));
+  // OD from the conduit standards (EMT ANSI C80.3, rigid C80.1); radius from NEC Ch. 9 Table 2 (one-shot / full-shoe benders).
+  const SIZES = [['1/2"', .706, .840, 4], ['3/4"', .922, 1.050, 4.5], ['1"', 1.163, 1.315, 5.75], ['1-1/4"', 1.510, 1.660, 7.25], ['1-1/2"', 1.740, 1.900, 8.25], ['2"', 2.197, 2.375, 9.5]];
+  $("tSizes").innerHTML = rows(["Size", "EMT OD", "Rigid OD", "Min radius"], SIZES.map(([k, e, r, rad]) => [k, e.toFixed(3), r.toFixed(3), tape(rad, "in")]));
+  $("tBox").innerHTML = rows(["Wire", "Cubic inches"], [["18", 1.5], ["16", 1.75], ["14", 2], ["12", 2.25], ["10", 2.5], ["8", 3], ["6", 5]].map(([w, v]) => [`#${w}`, v.toFixed(2)]));
+  // Circular mils, NEC Ch. 9 Table 8.
+  // A Map keeps smallest-to-largest order (object keys like "14" would be re-sorted as numbers).
+  const CM = new Map([["14", 4110], ["12", 6530], ["10", 10380], ["8", 16510], ["6", 26240], ["4", 41740], ["3", 52620], ["2", 66360], ["1", 83690], ["1/0", 105600], ["2/0", 133100], ["3/0", 167800], ["4/0", 211600]]);
+  $("vdW").innerHTML = [...CM.keys()].map(w => `<option value="${w}"${w === "12" ? " selected" : ""}>#${w}</option>`).join("");
+  function voltDrop() {
+    const k = $("vdM").value === "al" ? 21.2 : 12.9, ph = $("vdP").value === "3" ? Math.sqrt(3) : 2;
+    const [V, I, L] = ["vdV", "vdA", "vdL"].map(id => parseFloat($(id).value));
+    if (!(V > 0 && I > 0 && L > 0)) { $("vdOut").textContent = "Enter volts, amps and feet above 0."; return; }
+    const pct = w => ph * k * I * L / CM.get(w) / V * 100, w = $("vdW").value, d = pct(w) * V / 100;
+    const ok = [...CM.keys()].find(x => pct(x) <= 3);
+    $("vdOut").innerHTML = `Drop: <b>${d.toFixed(1)} V</b> (${pct(w).toFixed(1)}%)<br>` + (pct(w) <= 3 ? "✓ Within the 3% guideline"
+      : `✗ Over 3%. ${ok ? `Smallest wire within 3%: <b>#${ok}</b>` : "Even 4/0 is over 3%: shorten the run or raise the voltage."}`)
+      + `<br><small>3% branch / 5% total is a recommendation (NEC 210.19 Note), not a rule. Wire must also meet ampacity.</small>`;
+  }
+  function sticks() {
+    const L = parseFloat($("cLen").value), p = parseFloat($("cPrice").value);
+    if (!(L > 0)) { $("cOut").textContent = "Enter the run length in feet."; return; }
+    const n = Math.ceil(L / 10);
+    $("cOut").innerHTML = `Sticks: <b>${n}</b> (10 ft each)<br>Couplings: <b>${Math.max(n - 1, 0)}</b>` + (p > 0 ? `<br>Cost: <b>$${(n * p).toFixed(2)}</b>` : "");
+  }
+  ["vdW", "vdM", "vdP", "vdV", "vdA", "vdL"].forEach(id => $(id).addEventListener("input", voltDrop));
+  ["cLen", "cPrice"].forEach(id => $(id).addEventListener("input", sticks));
+  voltDrop(); sticks();
   // NEC Annex C Table C.1 (EMT, THHN/THWN-2): max conductors by wire size.
   const FILL = { '1/2"': [12, 9, 5, 3, 2], '3/4"': [22, 16, 10, 6, 4], '1"': [35, 26, 16, 9, 7], '1-1/4"': [61, 45, 28, 16, 12] };
   $("tFill").innerHTML = rows(["EMT", "#14", "#12", "#10", "#8", "#6"], Object.entries(FILL).map(([k, v]) => [k, ...v]));
