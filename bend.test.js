@@ -1,7 +1,7 @@
 // Run: node bend.test.js
 // Expected values come straight from the tables in reference-tables/.
 const assert = require("assert");
-const { offset, stub90, backToBack, saddle3, saddle4, tape } = require("./bend");
+const { offset, stub90, backToBack, saddle3, saddle4, kick, rollingOffset, parallelShift, multi, parseLen, tape } = require("./bend");
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 0.01, `${a} != ${b}`);
 const o = offset(6, 30); // 6" offset at 30°: multiplier 2, shrink 1/4" per inch
@@ -38,6 +38,17 @@ near(s4.marks[1] - s4.marks[0], 8);
 near(s4.marks[2] - s4.marks[1], 10);
 near(s4.marks[1], 41);
 near(s4.shrink, 2);
+
+near(kick(5, 30).travel, 10);
+const ro = rollingOffset(3, 4, 30); // 3-4-5 triangle: true offset 5", marks 10" apart
+near(ro.trueH, 5); near(ro.distance, 10); near(ro.roll, 53.13);
+near(parallelShift(2, 90), 2); near(parallelShift(2, 30), 0.536);
+// Offset (6" at 30°, shrink 1.5") then a saddle further down: the saddle's marks move out by 1.5".
+const mb = multi([{ type: "s3", pos: 60, h: 2 }, { type: "offset", pos: 20, h: 6, a: 30 }]);
+near(mb[0].marks[0], 20); near(mb[0].marks[1], 32);
+near(mb[1].marks[1], saddle3(2, 61.5).center);
+assert.ok(Number.isNaN(parseLen("abc")) && Number.isNaN(parseLen("")) && Number.isNaN(parseLen("1/0")));
+near(parseLen("30 1/2"), 30.5); near(parseLen("3/4"), 0.75); near(parseLen("12.25"), 12.25);
 
 assert.strictEqual(tape(29.61, "in"), '29 5/8"');
 assert.strictEqual(tape(12, "in"), '12"');

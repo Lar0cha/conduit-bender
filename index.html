@@ -72,6 +72,13 @@
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
   .chips button { flex: 1 1 30%; font-family: inherit; font-weight: 600; font-size: 15px; padding: 12px 6px; border-radius: 10px; cursor: pointer;
                   border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+  .chips[data-target="a"] { margin-top: 5px; } .chips[data-target="a"] button { flex: 1 1 0; padding: 12px 2px; font-size: 16px; }
+  .mrow { border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-bottom: 10px; display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; }
+  .mrow > select { grid-column: 1 / 3; margin: 0; } .mrow label { margin: 0; } .mrow .step { margin: 0; height: 46px; }
+  .mrow .ma { grid-column: 1 / 3; }
+  .add { width: 100%; font-family: inherit; font-weight: 600; font-size: 16px; padding: 12px; border-radius: 10px; cursor: pointer;
+         border: 1px dashed var(--accent); background: transparent; color: var(--accent-text); margin-bottom: 12px; }
+  #pic .seg { stroke: var(--accent); } #pic .ang { fill: var(--accent-text); } #pic .gap { fill: var(--muted); }
   .chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
   #steps li { cursor: pointer; padding: 4px 6px; border-radius: 8px; }
   #steps li.on { background: color-mix(in srgb, var(--accent) 15%, transparent); }
@@ -88,9 +95,10 @@
 <main id="calc">
 <section class="card">
 <h2>Measurements</h2>
-<div class="chips" id="chips" role="group" aria-label="Bend">
-  <button data-b="offset">Offset</button><button data-b="stub">90° stub</button><button data-b="b2b">Back-to-back</button>
-  <button data-b="s3">3-pt saddle</button><button data-b="s4">4-pt saddle</button>
+<div class="chips" data-target="bend" role="group" aria-label="Bend">
+  <button data-v="offset">Offset</button><button data-v="stub">90° stub</button><button data-v="b2b">Back-to-back</button>
+  <button data-v="s3">3-pt saddle</button><button data-v="s4">4-pt saddle</button><button data-v="kick">Kick</button>
+  <button data-v="roll">Rolling offset</button><button data-v="par">Parallel offsets</button><button data-v="multi">Multiple bends</button>
 </div>
 <div class="row">
   <label hidden>Bend <select id="bend">
@@ -99,20 +107,32 @@
     <option value="b2b">Back-to-back 90</option>
     <option value="s3">3-point saddle</option>
     <option value="s4">4-point saddle</option>
+    <option value="kick">Kick</option>
+    <option value="roll">Rolling offset</option>
+    <option value="par">Parallel offsets</option>
+    <option value="multi">Multiple bends</option>
   </select></label>
   <label>Units <select id="unit"><option>in</option><option>mm</option></select></label>
 </div>
 <!-- data-for lists the bends that use each field -->
-<label data-for="offset s3 s4">Height <input id="h" type="number" inputmode="decimal" value="6"></label>
+<label data-for="offset s3 s4 kick par">Height <input id="h" type="number" inputmode="decimal" value="6"></label>
 <label data-for="stub">Stub height <input id="stubH" type="number" inputmode="decimal" value="12"></label>
 <label data-for="b2b">Outside-to-outside length <input id="len" type="number" inputmode="decimal" value="48"></label>
 <label data-for="s3">Conduit end to obstacle center <input id="d3" type="number" inputmode="decimal" value="30"></label>
 <label data-for="s4">Conduit end to obstacle start <input id="d4" type="number" inputmode="decimal" value="40"></label>
 <label data-for="s4">Obstacle length <input id="w" type="number" inputmode="decimal" value="10"></label>
 <label data-for="s3">Obstacle length (0 for a pipe) <input id="len3" type="number" inputmode="decimal" value="0" min="0"></label>
+<label data-for="roll">Rise (up or down) <input id="rise" type="number" inputmode="decimal" value="6"></label>
+<label data-for="roll">Roll (sideways) <input id="side" type="number" inputmode="decimal" value="4"></label>
+<label data-for="par">Conduit end to Mark 1 of pipe 1 <input id="dp" type="number" inputmode="decimal" value="20"></label>
+<label data-for="par">Spacing, center to center <input id="sp" type="number" inputmode="decimal" value="2"></label>
+<label data-for="par">Number of pipes <select id="np"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
+<div data-for="multi"><p class="note">One row per bend, in any order. "Where" is the spot on the finished run, measured from the end. Type fractions like 30 1/2.</p>
+  <div id="rows"></div><button type="button" id="add" class="add">+ Add bend</button></div>
 <label data-for="s3" class="check"><input type="checkbox" id="round"> Round center to a whole number</label>
 <label data-for="s3">Center bend <select id="c3"><option value="30">30° center, 15° sides</option><option value="45" selected>45° center, 22.5° sides</option><option value="60">60° center, 30° sides</option></select></label>
-<label data-for="offset s4">Angle <select id="a"><option>10</option><option>22.5</option><option selected>30</option><option>45</option><option>60</option></select></label>
+<label data-for="offset s4 kick roll par">Angle <select id="a" hidden><option>10</option><option>22.5</option><option selected>30</option><option>45</option><option>60</option></select>
+  <span class="chips" data-target="a" role="group" aria-label="Angle"><button data-v="10">10°</button><button data-v="22.5">22.5°</button><button data-v="30">30°</button><button data-v="45">45°</button><button data-v="60">60°</button></span></label>
 <details><summary>What do these mean?</summary><dl id="help"></dl></details>
 </section>
 <section class="card">
@@ -206,27 +226,45 @@
     const lo = Math.min(...key), hi = Math.max(...key), pad = Math.max(0.2 * (hi - lo), 0.05 * maxX);
     const x0 = Math.max(0, lo - pad);
     // Height of the drawing follows the bend, so a low saddle doesn't leave a tall empty gap.
-    const s = Math.min(370 / (Math.min(maxX, hi + pad) - x0), 110 / maxY), x1 = Math.min(maxX, x0 + 370 / s), G = 150 + maxY * s, X = x => 15 + (x - x0) * s, Y = y => G - y * s;
+    const s = Math.min(370 / (Math.min(maxX, hi + pad) - x0), 130 / maxY), x1 = Math.min(maxX, x0 + 370 / s), G = 181 + maxY * s, X = x => 15 + (x - x0) * s, Y = y => G - y * s;
     $("pic").setAttribute("viewBox", `0 0 400 ${G + 14}`);
     const pipe = 'stroke="#888" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none" clip-path="url(#cut)"';
     const brk = y => (x0 > 0 ? `<path d="M6 ${y + 9}l5-18M12 ${y + 9}l5-18" stroke="#888" stroke-width="2"/>` : "")
       + (x1 < maxX ? `<path d="M383 ${y + 9}l5-18M389 ${y + 9}l5-18" stroke="#888" stroke-width="2"/>` : "");
-    // Labels closer than ~80px go on a second, higher row so they never overlap.
-    let last = [-1e9, -1e9];
-    const rows = marks.map(([m]) => { const r = X(m) - last[0] >= 80 ? 0 : 1; last[r] = X(m); return r; });
+    let last;
+    // Labels closer than ~75px move up a row (3 rows), so they don't overlap.
+    last = [-1e9, -1e9, -1e9]; const rows = [];
+    marks.map((m, i) => i).sort((i, j) => marks[i][0] - marks[j][0]).forEach(i => {
+      const x = X(marks[i][0]), r = [0, 1, 2].find(k => x - last[k] >= 75) ?? last.indexOf(Math.min(...last));
+      last[r] = x; rows[i] = r;
+    });
+    // Distance between neighbouring marks, under the straight pipe (skipped where there's no room).
+    const sorted = marks.map(m => m[0]).sort((p, q) => p - q), u = $("unit").value;
+    const gaps = sorted.slice(1).map((m, i) => (X(m) - X(sorted[i]) > 58
+      ? `<text class="gap" x="${(X(m) + X(sorted[i])) / 2}" y="131" font-size="13" text-anchor="middle">↔ ${tape(m - sorted[i], u)}</text>` : "")).join("");
+    // Bent parts in orange with their true angle (the drawing is to scale, so atan of the slope).
+    const segs = shape.slice(1).map((p, i) => {
+      const q = shape[i], dy = Math.abs(p[1] - q[1]), dx = Math.abs(p[0] - q[0]);
+      if (!dy) return "";
+      const ang = Math.round(Math.atan2(dy, dx) * 1800 / Math.PI) / 10;
+      // Angle label only on bends long enough on screen to hold it.
+      const roomy = Math.hypot(X(p[0]) - X(q[0]), Y(p[1]) - Y(q[1])) > 30;
+      return `<line class="seg" x1="${X(q[0])}" y1="${Y(q[1])}" x2="${X(p[0])}" y2="${Y(p[1])}" stroke-width="5" stroke-linecap="round" clip-path="url(#cut)"/>`
+        + (roomy ? `<text class="ang" x="${(X(p[0]) + X(q[0])) / 2 + 8}" y="${(Y(p[1]) + Y(q[1])) / 2 + 16}" font-size="14" font-weight="bold">${ang}°</text>` : "");
+    }).join("");
     $("pic").innerHTML =
       `<clipPath id="cut"><rect x="${x0 > 0 ? 18 : 0}" y="0" width="${(x1 < maxX ? 382 : 400) - (x0 > 0 ? 18 : 0)}" height="${G + 14}"/></clipPath>
        <text x="15" y="16" font-size="15" fill="#555">Mark the straight conduit (measured from the end)</text>
-       <line x1="${X(0)}" y1="72" x2="${X(len)}" y2="72" ${pipe}/>${brk(72)}
+       <line x1="${X(0)}" y1="87" x2="${X(len)}" y2="87" ${pipe}/>${brk(87)}
        ${marks.map(([m, t, st], i) => `<g ${st == null ? "" : `data-s="${st}"`}>
-         <line class="mk" x1="${X(m)}" y1="60" x2="${X(m)}" y2="84" stroke="#c76b00" stroke-width="2"/>
-         <line x1="${X(m)}" y1="28" x2="${X(m)}" y2="100" stroke="transparent" stroke-width="28"/>
-         <path class="arr" d="M${X(m)} 87l-7 12h14z"/>
-         <text x="${X(m)}" y="${rows[i] ? 34 : 53}" font-size="15" text-anchor="middle" font-weight="bold">${t}</text></g>`).join("")}
-       <text x="15" y="122" font-size="15" fill="#555">After bending</text>
+         <line class="mk" x1="${X(m)}" y1="75" x2="${X(m)}" y2="99" stroke="#c76b00" stroke-width="2"/>
+         <line x1="${X(m)}" y1="28" x2="${X(m)}" y2="115" stroke="transparent" stroke-width="28"/>
+         <path class="arr" d="M${X(m)} 102l-7 12h14z"/>
+         <text x="${X(m)}" y="${[70, 54, 38][rows[i]]}" font-size="15" text-anchor="middle" font-weight="bold">${t}</text></g>`).join("")}
+       ${gaps}<text x="15" y="159" font-size="15" fill="#555">After bending</text>
        <line x1="5" y1="${Y(0) + 4}" x2="395" y2="${Y(0) + 4}" stroke="#bbb" stroke-dasharray="4 4"/>${brk(Y(0))}
        ${box ? `<rect x="${X(box[0])}" y="${Y(box[2]) + 2}" width="${(box[1] - box[0]) * s}" height="${box[2] * s + 2}" fill="#f2b8a2" stroke="#b5532c"/>` : ""}
-       <polyline points="${shape.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")}" ${pipe}/>
+       <polyline points="${shape.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")}" ${pipe}/>${segs}
        ${dim ? `<path d="M${X(dim[0]) - 5} ${Y(0)}h10M${X(dim[0])} ${Y(0)}V${Y(dim[1])}M${X(dim[0]) - 5} ${Y(dim[1])}h10" stroke="#1a5fb4" stroke-width="1.5"/>
          <text x="${X(dim[0]) + 8}" y="${(Y(0) + Y(dim[1])) / 2 + 5}" font-size="15" fill="#1a5fb4">${dim[2]}</text>` : ""}`;
   }
@@ -256,6 +294,24 @@
       ["Conduit end to obstacle start", "Measure along the run from the end of the conduit to the near edge of the obstacle."],
       ["Obstacle length", "How long the obstacle is along the run (near edge to far edge)."],
       ["Angle", "Angle of all four bends. 30° is the most common."], SHRINK, SIZE],
+    kick: [
+      ["Height", "How far the end has to come off the surface, e.g. to clear the lip of a box or step off a wall."],
+      ["Angle", "The one bend's angle. Smaller angles make a longer, gentler kick."],
+      ["Pipe in the slope", "Length of conduit in the angled part (height × the offset multiplier)."],
+      ["Floor distance", "How far along the surface the kick travels before it reaches the height."]],
+    roll: [
+      ["Rise", "How far the run moves up or down."], ["Roll", "How far the run moves sideways at the same time."],
+      ["True offset", "The straight-line (diagonal) move: √(rise² + roll²). Bend a normal offset of this height."],
+      ["Turn", "Tip the conduit this many degrees off vertical in the bender so the offset goes on the diagonal."], SHRINK],
+    par: [
+      ["Height", "Offset height, the same for every pipe."],
+      ["Conduit end to Mark 1 of pipe 1", "Where the first bend of the first pipe goes. Pipe 1 is the one on the inside of the first bend."],
+      ["Spacing", "Center to center of the pipes as they run side by side."],
+      ["Shift", "spacing × tan(angle ÷ 2): how much farther each next pipe's marks move so the bends nest evenly."], SHRINK],
+    multi: [
+      ["Where", "Spot on the finished run, measured from the end: where an offset or kick starts, or the center of a saddle."],
+      ["Height", "Offset or kick height, or saddle obstacle height."],
+      ["Marks", "All measured from the same end. The shrink of each bend is added to the marks after it."]],
   };
   // Bender marks differ by brand: arrow = start of bend, star = back of 90, notch/teardrop = saddle center.
   function steps(list) {
@@ -265,7 +321,7 @@
   function render() {
     const bend = $("bend").value, u = $("unit").value, f = x => `<b>${tape(x, u)}</b>`;
     document.querySelectorAll("[data-for]").forEach(el => el.hidden = !el.dataset.for.split(" ").includes(bend));
-    document.querySelectorAll("#chips button").forEach(b => b.setAttribute("aria-pressed", b.dataset.b === bend));
+    document.querySelectorAll(".chips[data-target] button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === $(b.parentNode.dataset.target).value));
     // Every visible number must be > 0 (or >= 0 for fields marked min="0").
     document.querySelectorAll(".frac").forEach(s => s.hidden = u === "mm");
     const bad = [...document.querySelectorAll("[data-for]:not([hidden]) input[type=number]")]
@@ -344,7 +400,7 @@
           `Sight down the pipe: all three bends in one line. The ${t(r.shrink)} shrink is already in the center mark.`,
         ]);
       }
-    } else {
+    } else if (bend === "s4") {
       const h = num("h"), w = num("w"), d = num("d4"), run = h / tan(num("a"));
       r = saddle4(h, w, d, num("a"));
       $("out").innerHTML = r.marks[0] > 0
@@ -365,14 +421,101 @@
           `Sight down the pipe: all bends in one line. The conduit is ${t(r.shrink)} shorter.`,
         ]);
       }
+    } else if (bend === "kick") {
+      const h = num("h"), a = $("a").value;
+      r = kick(h, num("a"));
+      $("out").innerHTML = `Pipe in the slope: ${f(r.travel)}<br>Floor distance: ${f(r.run)}<br>One bend, ${a}°, arrow where the kick starts.`;
+      draw(3 * r.run, [[r.run, "Arrow", 1]], [[0, 0], [r.run, 0], [2 * r.run, h]], null, [r.run / 2, h, `Height ${t(h)}`]);
+      steps([
+        `Mark where the kick should start (for example, the distance out from the box).`,
+        `<b>Arrow on the mark</b>, hook toward the end. Bend to ${a}°.`,
+        `Check: the end is ${t(h)} off the surface, with ${t(r.travel)} of pipe in the slope.`,
+      ]);
+    } else if (bend === "roll") {
+      const a = $("a").value, rise = num("rise"), side = num("side");
+      r = rollingOffset(rise, side, num("a"));
+      const d = r.distance, run = r.trueH / tan(num("a")), turn = Math.round(r.roll);
+      $("out").innerHTML = `True offset: ${f(r.trueH)}<br>Marks apart: ${f(d)}<br>Shrink: ${f(r.shrink)}<br>Turn the conduit <b>${turn}°</b> off vertical`;
+      draw(3 * d, [[d, "Mark 1", 1], [2 * d, "Mark 2", 3]], [[0, 0], [d, 0], [d + run, r.trueH], [2 * d + run, r.trueH]], null,
+        [d / 2, r.trueH, `True ${t(r.trueH)}`]);
+      steps([
+        `True offset = √(rise² + roll²) = ${t(r.trueH)}. Make Mark 1 where it starts and Mark 2 ${t(d)} past it.`,
+        `<b>Arrow on Mark 1</b>. Turn the conduit ${turn}° off vertical, toward the roll side, then bend to ${a}°.`,
+        `Slide forward and <b>roll the conduit 180°</b> from that position.`,
+        `<b>Arrow on Mark 2</b>, bend to ${a}°.`,
+        `Check: the end is ${t(rise)} up and ${t(side)} over. The run is ${t(r.shrink)} shorter.`,
+      ]);
+    } else if (bend === "par") {
+      const h = num("h"), a = $("a").value, n = +$("np").value, m1 = num("dp");
+      r = offset(h, num("a"));
+      const sh = parallelShift(num("sp"), num("a")), run = h / tan(num("a"));
+      const pipes = [...Array(n)].map((_, k) => [m1 + k * sh, m1 + k * sh + r.distance]);
+      $("out").innerHTML = pipes.map(([p, q], k) => `Pipe ${k + 1}: ${f(p)} and ${f(q)}`).join("<br>")
+        + `<br>Each next pipe: marks move ${f(sh)}<br>Shrink: ${f(r.shrink)}`;
+      const [p1, pn] = [pipes[0], pipes[n - 1]];
+      draw(pn[1] * 1.3, [[p1[0], "P1", 0], [p1[1], "P1", 0], [pn[0], `P${n}`, 1], [pn[1], `P${n}`, 1]],
+        [[0, 0], [m1, 0], [m1 + run, h], [pn[1] * 1.3 - r.shrink, h]], null, null);
+      steps([
+        `Start with <b>pipe 1, the one on the inside of the first bend</b>. Bend a normal offset: arrow on ${t(p1[0])}, ${a}°, roll 180°, arrow on ${t(p1[1])}, ${a}°.`,
+        `For each next pipe outward, move both marks <b>${t(sh)} farther from the end</b> (pipe ${n}: ${t(pn[0])} and ${t(pn[1])}).`,
+        `Lay the pipes side by side: the bends should nest with an even ${t(num("sp"))} spacing.`,
+      ]);
+    } else {
+      const list = readRows();
+      if (!list.length || list.some(b => !(b.pos >= 0 && b.h > 0))) { $("out").textContent = "Fill in each bend: where it is and its height (e.g. 30 1/2)."; return; }
+      const res = multi(list), all = res.flatMap(b => b.marks), name = { offset: "Offset", kick: "Kick", s3: "Saddle" };
+      $("out").innerHTML = res.map((b, i) => `${i + 1}. ${name[b.type]} ${t(b.h)}${b.type === "s3" ? " (45°)" : ` at ${b.a}°`}: ${b.marks.map(f).join(", ")}`).join("<br>")
+        + `<br><small>Marks are from the same end and include the shrink of the bends before them.</small>`;
+      // Shape in run positions: offsets and kicks step up, saddles hump and come back down.
+      let y = 0; const shape = [[0, 0]];
+      res.forEach(b => {
+        const run = b.h / tan(b.type === "s3" ? 22.5 : b.a);
+        if (b.type === "s3") shape.push([b.pos - run, y], [b.pos, y + b.h], [b.pos + run, y]);
+        else { shape.push([b.pos, y], [b.pos + run, y + b.h]); y += b.h; }
+      });
+      const end = Math.max(...all) * 1.15;
+      if (res[res.length - 1].type !== "kick") shape.push([end, y]);
+      draw(end, res.flatMap((b, i) => b.marks.map(m => [m, t(m), i + 1])), shape, null, null);
+      steps([`Make every mark first, all measured from the same end: ${all.map(t).join(", ")}.`,
+        ...res.map(b => {
+          const [m1, m2, m3] = b.marks.map(t);
+          return b.type === "offset" ? `<b>Offset</b>: arrow on ${m1}, bend ${b.a}°. Roll 180°, arrow on ${m2}, bend ${b.a}°.`
+            : b.type === "kick" ? `<b>Kick</b>: arrow on ${m1}, bend ${b.a}°.`
+            : `<b>Saddle</b>: ${m2} on the notch, bend 45°. Roll 180°, arrow on ${m3}, bend 22.5°. End for end, arrow on ${m1}, bend 22.5°.`;
+        }),
+        `Sight down the pipe after each bend: everything in one plane unless you meant otherwise.`]);
     }
   }
-  document.querySelectorAll("input, select").forEach(el => el.addEventListener("input", render));
-  // Bend buttons drive the (hidden) bend select.
-  $("chips").addEventListener("click", e => {
-    const b = e.target.closest("button"); if (!b) return;
-    $("bend").value = b.dataset.b; $("bend").dispatchEvent(new Event("input"));
+  // Multiple bends: one row per bend, typed with fractions (parseLen).
+  const ROW_TYPES = { offset: "Offset", kick: "Kick", s3: "3-pt saddle (45°)" };
+  function addRow(b = { type: "offset", pos: "20", h: "4", a: "30" }) {
+    const d = document.createElement("div");
+    d.className = "mrow";
+    d.innerHTML = `<select class="mt" aria-label="Bend type">${Object.entries(ROW_TYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
+      <button type="button" class="step" aria-label="Remove bend">×</button>
+      <label>Where<input class="mp" inputmode="decimal"></label><label>Height<input class="mh" inputmode="decimal"></label>
+      <label class="ma">Angle <select>${[10, 22.5, 30, 45, 60].map(x => `<option>${x}</option>`).join("")}</select></label>`;
+    d.querySelector(".mt").value = b.type; d.querySelector(".mp").value = b.pos; d.querySelector(".mh").value = b.h; d.querySelector(".ma select").value = b.a;
+    $("rows").append(d);
+  }
+  const readRows = () => [...$("rows").children].map(d => {
+    d.querySelector(".ma").hidden = d.querySelector(".mt").value === "s3";
+    return { type: d.querySelector(".mt").value, pos: parseLen(d.querySelector(".mp").value), h: parseLen(d.querySelector(".mh").value), a: +d.querySelector(".ma select").value };
   });
+  const saveRows = () => {
+    const v = [...$("rows").children].map(d => ({ type: d.querySelector(".mt").value, pos: d.querySelector(".mp").value, h: d.querySelector(".mh").value, a: d.querySelector(".ma select").value }));
+    try { localStorage.setItem("rows", JSON.stringify(v)); } catch {}
+  };
+  try { (JSON.parse(localStorage.getItem("rows")) || [{ type: "offset", pos: "20", h: "4", a: "30" }, { type: "s3", pos: "60", h: "2", a: "30" }]).forEach(addRow); } catch { addRow(); }
+  $("rows").addEventListener("input", () => { saveRows(); render(); });
+  $("rows").addEventListener("click", e => { if (e.target.closest(".step")) { e.target.closest(".mrow").remove(); saveRows(); render(); } });
+  $("add").addEventListener("click", () => { addRow(); saveRows(); render(); });
+  document.querySelectorAll("#calc input[id], #calc select[id], #size").forEach(el => el.addEventListener("input", render));
+  // Button rows (bend, angle) drive a hidden select.
+  document.querySelectorAll(".chips[data-target]").forEach(c => c.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    e.preventDefault(); $(c.dataset.target).value = b.dataset.v; $(c.dataset.target).dispatchEvent(new Event("input"));
+  }));
   // Steps and drawing marks are linked by data-s: tap either to highlight both (arrow under the mark).
   const focusStep = i => document.querySelectorAll("#steps li, #pic [data-s]").forEach(el => el.classList.toggle("on", el.dataset.s === i));
   $("steps").addEventListener("click", e => {
@@ -409,7 +552,7 @@
   };
   remember("size", "size"); remember("pick", "table");
   // Remember the bend and every measurement, so reopening the app picks up where it left off.
-  const fields = () => document.querySelectorAll("#calc input, #calc select");
+  const fields = () => document.querySelectorAll("#calc input[id], #calc select[id]");
   function save() {
     const v = {}; fields().forEach(el => v[el.id] = el.type === "checkbox" ? el.checked : el.value);
     try { localStorage.setItem("calc", JSON.stringify(v)); } catch {}

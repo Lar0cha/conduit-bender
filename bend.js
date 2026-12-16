@@ -49,6 +49,49 @@ function saddle4(height, width, dist, angleDeg) {
   return { marks: [m2 - o.distance, m2, m2 + width, m2 + width + o.distance], shrink: 2 * o.shrink };
 }
 
+// Kick: one bend that rises height. travel = pipe length in the slope, run = floor distance.
+function kick(height, angleDeg) {
+  return { travel: height * OFFSET[angleDeg][0], run: height / Math.tan(rad(angleDeg)) };
+}
+
+// Rolling offset: rise and roll at right angles. Bend it as a normal offset of the true (diagonal)
+// height, with the conduit turned roll degrees from vertical in the bender.
+function rollingOffset(rise, roll, angleDeg) {
+  const trueH = Math.hypot(rise, roll);
+  return { ...offset(trueH, angleDeg), trueH, roll: Math.atan2(roll, rise) * 180 / Math.PI };
+}
+
+// Parallel offsets: each next pipe's marks move by spacing × tan(angle/2) (center-to-center spacing).
+function parallelShift(spacing, angleDeg) {
+  return spacing * Math.tan(rad(angleDeg / 2));
+}
+
+// Several bends on one stick. Each bend: {type: "offset"|"kick"|"s3", pos, h, a}, pos = where it
+// sits on the finished run, from the end. Shrink of earlier bends pushes later marks out.
+function multi(bends) {
+  let acc = 0;
+  return [...bends].sort((p, q) => p.pos - q.pos).map(b => {
+    let marks;
+    if (b.type === "offset") {
+      const o = offset(b.h, b.a), m1 = b.pos + acc;
+      marks = [m1, m1 + o.distance]; acc += o.shrink;
+    } else if (b.type === "kick") {
+      marks = [b.pos + acc];
+    } else {
+      const s = saddle3(b.h, b.pos + acc);
+      marks = [s.first, s.center, s.last]; acc += s.shrink;
+    }
+    return { ...b, marks, shrinkSoFar: acc };
+  });
+}
+
+// Lengths typed as "30", "30.5", "30 1/2" or "1/2".
+function parseLen(str) {
+  const m = String(str).trim().match(/^(\d+(?:\.\d+)?)?\s*(?:(\d+)\/(\d+))?$/);
+  if (!m || (!m[1] && !m[2]) || m[3] === "0") return NaN;
+  return (parseFloat(m[1]) || 0) + (m[2] ? m[2] / m[3] : 0);
+}
+
 // Read like a tape: inches to the nearest 1/8" (29.61 → 29 5/8"), mm to the nearest whole mm.
 // step = 16 gives sixteenths, for the reference tables.
 function tape(x, unit, step = 8) {
@@ -59,4 +102,4 @@ function tape(x, unit, step = 8) {
   return num ? `${whole ? whole + " " : ""}${num}/${den}"` : `${whole}"`;
 }
 
-if (typeof module !== "undefined") module.exports = { TAKE_UP, offset, stub90, backToBack, saddle3, saddle4, tape };
+if (typeof module !== "undefined") module.exports = { TAKE_UP, offset, stub90, backToBack, saddle3, saddle4, kick, rollingOffset, parallelShift, multi, parseLen, tape };
